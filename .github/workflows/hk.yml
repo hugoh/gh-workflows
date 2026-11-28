@@ -7,6 +7,12 @@ on: # yamllint disable-line rule:truthy
         description: Commits to fetch (0 = full history, for cog/conventional-commit checks)
         type: string
         default: "1"
+      secret-scan:
+        description: >-
+          Also run the TruffleHog verified-secret scan, as a step of the lint
+          job (fetches full history)
+        type: boolean
+        default: false
       pre-hk:
         description: Shell command to run after mise setup, before `hk check` (e.g. a build)
         type: string
@@ -43,7 +49,7 @@ jobs:
     steps:
       - uses: $/setup
         with:
-          fetch-depth: ${{ inputs.fetch-depth || '1' }}
+          fetch-depth: ${{ inputs.secret-scan && '0' || inputs.fetch-depth || '1' }}
           apt-packages: ${{ inputs.apt-packages }}
           extra-cache-key-cmd: ${{ inputs.extra-cache-key-cmd }}
           extra-cache-paths: ${{ inputs.extra-cache-paths }}
@@ -55,3 +61,7 @@ jobs:
       - uses: $/hk-check
         env:
           PINACT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: trufflesecurity/trufflehog@d232362a64a09a9e7d58267b8f5acef00ae90e23 # v3.100.0
+        if: ${{ !cancelled() && inputs.secret-scan }}
+        with:
+          extra_args: --results=verified
