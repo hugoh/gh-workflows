@@ -1,0 +1,13 @@
+name: trufflehog
+description: TruffleHog verified-secret scan
+inputs:
+  extra-args:
+    description: Extra arguments passed to trufflehog (default reports only verified secrets)
+    required: false
+    default: --results=verified
+runs:
+  using: composite
+  steps:
+    - uses: trufflesecurity/trufflehog@d232362a64a09a9e7d58267b8f5acef00ae90e23 # v3.100.0
+      with:
+        extra_args: ${{ inputs.extra-args }}
