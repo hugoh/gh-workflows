@@ -6,7 +6,7 @@ extra step interleaved between mise setup and `hk check` should compose the two
 actions directly instead — see
 [Why two actions instead of one reusable workflow](../../README.md#why-two-actions-instead-of-one-reusable-workflow).
 
-`secret-scan: true` runs the [`secret-scan`](secret-scan.md) TruffleHog check as
+`secret-scan: true` runs the [`trufflehog`](../../trufflehog/) check as
 a step of the lint job, so a private repo is not billed a second rounded-up job.
 It forces full history. A scheduled full-history sweep still needs
 `secret-scan.yml`.

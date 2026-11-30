@@ -64,7 +64,5 @@ jobs:
       - uses: $/hk-check
         env:
           PINACT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: trufflesecurity/trufflehog@d232362a64a09a9e7d58267b8f5acef00ae90e23 # v3.100.0
+      - uses: $/trufflehog
         if: ${{ !cancelled() && inputs.secret-scan }}
-        with:
-          extra_args: --results=verified

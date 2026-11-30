@@ -18,6 +18,7 @@ from `action.yml` by `mise run gen`).
 |---|---|
 | [`setup`](setup/) | checkout + mise |
 | [`hk-check`](hk-check/) | runs `hk check --all` |
+| [`trufflehog`](trufflehog/) | TruffleHog verified-secret scan, pinned in one place |
 | [`tool-bumps`](tool-bumps/) | JSON map of which `mise.toml` tools changed since a base ref, for gating jobs |
 | [`mise-latest-versions`](mise-latest-versions/) | JSON array of the newest N version series of a mise tool, for a test matrix |
 | [`trim-releases`](trim-releases/) | delete old GitHub releases on a retention policy |
