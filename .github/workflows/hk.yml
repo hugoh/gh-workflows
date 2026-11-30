@@ -46,6 +46,9 @@ jobs:
       packages: read
       statuses: write
     runs-on: ubuntu-latest
+    env:
+      # Activates mise.ci.toml (CI-only tools, e.g. trufflehog); no-op if absent
+      MISE_ENV: ci
     steps:
       - uses: $/setup
         with:
