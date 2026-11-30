@@ -9,8 +9,8 @@ on: # yamllint disable-line rule:truthy
         default: "1"
       secret-scan:
         description: >-
-          Also run the TruffleHog verified-secret scan, as a step of the lint
-          job (fetches full history)
+          Fetch full history for hk-config's `secrets` (TruffleHog) step, which
+          runs inside `hk check`
         type: boolean
         default: false
       pre-hk:
@@ -64,7 +64,3 @@ jobs:
       - uses: $/hk-check
         env:
           PINACT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: trufflesecurity/trufflehog@d232362a64a09a9e7d58267b8f5acef00ae90e23 # v3.100.0
-        if: ${{ !cancelled() && inputs.secret-scan }}
-        with:
-          extra_args: --results=verified
