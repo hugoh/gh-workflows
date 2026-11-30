@@ -25,9 +25,9 @@ steps:
 
 <!-- AUTO-DOC-INPUT:START - Do not remove or modify this section -->
 
-|   INPUT    | REQUIRED |       DEFAULT        |                                 DESCRIPTION                                  |
-|------------|----------|----------------------|------------------------------------------------------------------------------|
-| extra-args |  false   | `--results=verified` | Extra arguments passed to trufflehog (default reports only verified secrets) |
+|   INPUT    | REQUIRED |        DEFAULT         |                                 DESCRIPTION                                  |
+|------------|----------|------------------------|------------------------------------------------------------------------------|
+| extra-args |  false   | `"--results=verified"` | Extra arguments passed to trufflehog (default reports only verified secrets) |
 
 <!-- AUTO-DOC-INPUT:END -->
 
