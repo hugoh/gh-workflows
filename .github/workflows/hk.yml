@@ -63,6 +63,7 @@ jobs:
         run: bash -c "$PRE_HK"
       - uses: $/hk-check
         env:
+          GITHUB_COM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PINACT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: $/trufflehog
         if: ${{ !cancelled() && inputs.secret-scan }}
