@@ -16,4 +16,4 @@ runs:
       with:
         install: "false"
         files: ${{ inputs.files }}
-        args: --no-progress --profile ci --no-fail-fast
+        args: --profile ci --no-fail-fast

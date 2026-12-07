@@ -1,6 +1,6 @@
 # hk-check
 
-Runs `hk check --no-progress --profile ci --no-fail-fast` through
+Runs `hk check --profile ci --no-fail-fast` through
 [`jdx/hk-action`](https://github.com/jdx/hk-action) — every check runs even
 after one fails, so all failures surface in one pass. Findings from steps that
 report diagnostics also appear as inline annotations and a job summary. Expects
