@@ -13,6 +13,12 @@ on: # yamllint disable-line rule:truthy
           job (fetches full history)
         type: boolean
         default: false
+      files:
+        description: >-
+          Which files to check, passed to jdx/hk-action's `files` input: `all`,
+          `changed` or `none`
+        type: string
+        default: all
       pre-hk:
         description: Shell command to run after mise setup, before `hk check` (e.g. a build)
         type: string
@@ -62,6 +68,8 @@ jobs:
           PRE_HK: ${{ inputs.pre-hk }}
         run: bash -c "$PRE_HK"
       - uses: $/hk-check
+        with:
+          files: ${{ inputs.files }}
         env:
           GITHUB_COM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PINACT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

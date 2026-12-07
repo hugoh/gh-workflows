@@ -1,10 +1,26 @@
 # hk-check
 
-Runs `hk check --no-progress --profile ci --all --no-fail-fast` — every check
-runs even after one fails, so all failures surface in one pass. Expects `hk`
-(and the repo's tools) already on `PATH`; run [`setup`](../setup/) first.
+Runs `hk check --profile ci --no-fail-fast` through
+[`jdx/hk-action`](https://github.com/jdx/hk-action) — every check runs even
+after one fails, so all failures surface in one pass. Findings from steps that
+report diagnostics also appear as inline annotations and a job summary. Expects
+`hk` (and the repo's tools) already on `PATH`; run [`setup`](../setup/) first.
+The hk version is the one `mise.toml` pins: the action installs nothing.
 
-No inputs, no outputs.
+`files` goes to `jdx/hk-action` as is: `all` (the default) checks every file,
+`changed` checks the files that differ from the base (`--from-ref <base>
+--to-ref HEAD`), and `none` selects nothing. The action's README says what the
+base is and what happens when there is none. A changed-file check can't see what
+a change breaks in files it didn't touch, so check every file on the default
+branch:
+
+```yaml
+- uses: hugoh/gh-workflows/hk-check@<pinned-sha>
+  with:
+    files: ${{ github.event_name == 'pull_request' && 'changed' || 'all' }}
+```
+
+Which files each step then sees is still down to its own `glob` in `hk.pkl`.
 
 ## Usage
 
@@ -18,7 +34,11 @@ steps:
 ## Inputs
 
 <!-- AUTO-DOC-INPUT:START - Do not remove or modify this section -->
-No inputs.
+
+| INPUT | REQUIRED | DEFAULT |                                                          DESCRIPTION                                                          |
+|-------|----------|---------|-------------------------------------------------------------------------------------------------------------------------------|
+| files |  false   | `"all"` | Which files to check, passed to jdx/hk-action's `files` input: `all`, `changed` or `none`. See its README for what each does. |
+
 <!-- AUTO-DOC-INPUT:END -->
 
 ## Outputs
