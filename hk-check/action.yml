@@ -1,8 +1,19 @@
 name: hk-check
-description: Run hk check --all
+description: Run hk check, through jdx/hk-action
+inputs:
+  files:
+    description: >-
+      Which files to check, passed to jdx/hk-action's `files` input: `all`,
+      `changed` or `none`. See its README for what each does.
+    required: false
+    default: all
 runs:
   using: composite
   steps:
-    - name: hk checks
-      shell: bash
-      run: hk check --no-progress --profile ci --all --no-fail-fast
+    # hk is already on PATH, from mise.toml: install: false, and no version, so
+    # the version stays pinned in one place
+    - uses: jdx/hk-action@010c88ef0d95f8abe028a35e999333363df0ac00 # v0.1.0
+      with:
+        install: "false"
+        files: ${{ inputs.files }}
+        args: --no-progress --profile ci --no-fail-fast

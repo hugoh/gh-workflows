@@ -17,7 +17,7 @@ from `action.yml` by `mise run gen`).
 | Action | What it does |
 |---|---|
 | [`setup`](setup/) | checkout + mise |
-| [`hk-check`](hk-check/) | runs `hk check --all` |
+| [`hk-check`](hk-check/) | runs `hk check`: every file, or a pull request's changed files |
 | [`trufflehog`](trufflehog/) | TruffleHog verified-secret scan, pinned in one place |
 | [`tool-bumps`](tool-bumps/) | JSON map of which `mise.toml` tools changed since a base ref, for gating jobs |
 | [`mise-latest-versions`](mise-latest-versions/) | JSON array of the newest N version series of a mise tool, for a test matrix |
