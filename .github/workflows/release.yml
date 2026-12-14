@@ -61,12 +61,12 @@ jobs:
 
       - id: bump
         if: inputs.tag == ''
-        uses: hugoh/cog-bump@d0d9bd021a6da60260907bca3e3d22fe56f301e3 # v0.3.7
+        uses: hugoh/cog-bump@b182bdc3fbea780a0fbe835027fa59afb04893dd # v0.4.0
         with:
           bump: ${{ inputs.bump || 'auto' }}
 
       - if: inputs.package-command != ''
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           version: 2026.12.3
           cache: false
