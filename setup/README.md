@@ -43,6 +43,7 @@ jobs:
 | extra-cache-key-cmd |  false   |         | Shell command whose stdout determines an extra cache key. Leave empty to skip. |
 |  extra-cache-paths  |  false   |         |                Newline-separated paths to cache under that key.                |
 |     fetch-depth     |  false   |  `"1"`  |                 Number of commits to fetch (0 = full history)                  |
+|         ref         |  false   |         |       Branch, tag or SHA to check out (default = the triggering commit)        |
 
 <!-- AUTO-DOC-INPUT:END -->
 

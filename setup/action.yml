@@ -5,6 +5,10 @@ inputs:
     description: Number of commits to fetch (0 = full history)
     required: false
     default: "1"
+  ref:
+    description: Branch, tag or SHA to check out (default = the triggering commit)
+    required: false
+    default: ""
   apt-packages:
     description: Space-separated apt packages the job needs (cached)
     required: false
@@ -31,7 +35,7 @@ runs:
       run: echo "version=${APT_PACKAGES// /-}" >> "$GITHUB_OUTPUT"
     - name: Install apt packages
       if: inputs.apt-packages != ''
-      uses: awalsh128/cache-apt-pkgs-action@e229f87d784465340debff6031d8a0debd72b2ee # v2.0.3
+      uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
       with:
         packages: ${{ inputs.apt-packages }}
         version: ${{ steps.apt-cache-key.outputs.version }}
@@ -39,6 +43,7 @@ runs:
       with:
         persist-credentials: false
         fetch-depth: ${{ inputs.fetch-depth }}
+        ref: ${{ inputs.ref }}
     - name: Compute extra cache key
       if: inputs.extra-cache-key-cmd != ''
       id: extra-cache-key
@@ -54,7 +59,7 @@ runs:
         path: ${{ inputs.extra-cache-paths }}
         key: ${{ runner.os }}-extra-${{ steps.extra-cache-key.outputs.hash }}
         restore-keys: ${{ runner.os }}-extra-
-    - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+    - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       with:
         version: 2026.12.3
       env:
