@@ -8,9 +8,11 @@ the tag-only [`release.yml`](release.md).
 
 It mints a GitHub App token, runs release-please, then enables squash
 auto-merge on the open release PR, so the release lands as soon as the required
-checks pass. The App token matters twice: the release PR it opens triggers the
-required checks, and merging it triggers the caller's push workflow, which
-`GITHUB_TOKEN` would not.
+checks pass. If the PR has fallen behind the default branch, it is updated with
+[`automerge-keep-fresh`](../../automerge-keep-fresh/README.md), since required
+up-to-date branches would otherwise leave it stuck. The App token matters
+twice: the release PR it opens triggers the required checks, and merging it
+triggers the caller's push workflow, which `GITHUB_TOKEN` would not.
 
 The caller keeps its own `publish` job: build and attestation steps differ per
 repo. Gate it on `release_created`.
