@@ -1,0 +1,58 @@
+name: release-please
+
+on: # yamllint disable-line rule:truthy
+  workflow_call:
+    inputs:
+      client-id:
+        description: Client ID of the GitHub App that owns the release PR (pass vars.RELEASE_APP_CLIENT_ID)
+        type: string
+        required: true
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        description: Private key of the GitHub App
+        required: true
+    outputs:
+      release_created:
+        description: "'true' when release-please tagged a release on this run"
+        value: ${{ jobs.release-please.outputs.release_created }}
+      tag_name:
+        description: The tag release-please created, or empty
+        value: ${{ jobs.release-please.outputs.tag_name }}
+
+permissions: {}
+
+jobs:
+  release-please:
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      # An app token, not GITHUB_TOKEN, so the release PR triggers the required CI checks
+      # and merging it triggers the push workflow that tags the release.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ inputs.client-id }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        id: release
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      # Looked up rather than read from the action's outputs: they are empty when
+      # release-please changes nothing, and the PR may already be open.
+      - name: Auto-merge the release PR once its checks pass
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName --jq '[.[] | select(.headRefName | startswith("release-please--"))][0].number // empty')
+          [ -z "$pr" ] || gh pr merge "$pr" --auto --squash --repo "$GITHUB_REPOSITORY"
