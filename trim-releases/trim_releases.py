@@ -81,14 +81,18 @@ def main(argv: list[str]) -> int:
     )
 
     if not to_delete:
-        print("No releases to delete.")
+        print("## ✅ trim-releases: nothing to delete")
         return 0
 
+    title = (
+        "🔍 trim-releases: would delete"
+        if args.dry_run
+        else "🗑️ trim-releases: deleting"
+    )
+    print(f"## {title} {len(to_delete)} release(s)\n")
     for tag in to_delete:
-        if args.dry_run:
-            print(f"Would delete release {tag}")
-        else:
-            print(f"Deleting release {tag}")
+        print(f"- `{tag}`", flush=True)
+        if not args.dry_run:
             delete_release(tag)
 
     return 0

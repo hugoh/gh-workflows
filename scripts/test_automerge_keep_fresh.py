@@ -15,6 +15,7 @@ def run_script(tmp_path, gh_script, *, pr_number="", **extra_env):
         "GH_TOKEN": "test-token",
         "PATH": f"{tmp_path}:{os.environ['PATH']}",
         "PR_NUMBER": pr_number,
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md"),
         **extra_env,
     }
     return subprocess.run(
@@ -42,6 +43,9 @@ fi
     assert "Updating PR #12" in result.stdout
     assert "Updating PR #15" in result.stdout
     assert result.stdout.count("pulls/") == 2
+    assert (tmp_path / "summary.md").read_text() == (
+        "## ✅ automerge-keep-fresh: 2 PR(s) updated\n\n- #12\n- #15\n"
+    )
 
 
 def test_retries_reconciliation_until_a_pr_is_behind(tmp_path):
@@ -88,3 +92,11 @@ fi
 
     assert "Updating PR #12" in result.stdout
     assert "pr list" not in result.stdout
+
+
+def test_summarizes_when_no_pr_is_behind(tmp_path):
+    run_script(tmp_path, "#!/usr/bin/env bash\n", pr_number="12")
+
+    assert (tmp_path / "summary.md").read_text() == (
+        "## ✅ automerge-keep-fresh: no PR behind\n"
+    )
