@@ -34,6 +34,12 @@ on: # yamllint disable-line rule:truthy
           Release. Required when package-command is set.
         type: string
         default: ""
+      runs-on:
+        description: >-
+          Runner label for the job that runs package-command. Use macos-latest to
+          package a native macOS binary.
+        type: string
+        default: ubuntu-latest
     outputs:
       tag:
         description: The tag that was released, or empty when there was nothing to release
@@ -104,8 +110,8 @@ jobs:
   build:
     needs: release
     if: inputs.package-command != '' && needs.release.outputs.tag != ''
-    timeout-minutes: 10
-    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    runs-on: ${{ inputs.runs-on }}
     permissions:
       contents: read
     steps:
