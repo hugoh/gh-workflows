@@ -10,9 +10,16 @@ unreleasable (e.g. `ci:`/`chore:`-only).
 
 `package-command` runs after the release is cut with `$TAG` (e.g. `v1.2.3`) and
 `$VERSION` (without the leading `v`) exported and the repo's mise tools on
-`PATH`; the files it produces (`package-artifacts` glob) are uploaded to the
-Release. `major-tag: true` also force-moves the `vN` major tag — for Marketplace
-actions.
+`PATH`; the files it produces (`package-artifacts` glob) get a build provenance
+attestation and are uploaded to the Release. The command runs in a job with
+read-only access. Check a download with:
+
+```sh
+gh attestation verify <file> --repo <owner>/<repo> \
+  --signer-repo hugoh/gh-workflows
+```
+
+`major-tag: true` also force-moves the `vN` major tag — for Marketplace actions.
 
 The `tag` output is the released tag, or empty when there was nothing to
 release.
@@ -25,7 +32,12 @@ jobs:
     uses: hugoh/gh-workflows/.github/workflows/release.yml@<pinned-sha>
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 ```
+
+All three permissions are required, even without `package-command`: GitHub
+checks them before it evaluates any job's `if:`.
 
 ## Inputs
 

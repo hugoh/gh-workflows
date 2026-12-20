@@ -62,6 +62,8 @@ jobs:
     uses: ./.github/workflows/release.yml
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     with:
       tag: ${{ inputs.tag || '' }}
       bump: ${{ inputs.bump || 'auto' }}
