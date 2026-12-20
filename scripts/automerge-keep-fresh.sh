@@ -27,8 +27,19 @@ else
   done
 fi
 
+updated=()
 while read -r pr; do
   [[ -z "$pr" ]] && continue
   echo "Updating PR #$pr (behind main, auto-merge enabled)"
   gh api "repos/$GH_REPO/pulls/$pr/update-branch" -X PUT
+  updated+=("$pr")
 done <<<"$prs"
+
+{
+  if ((${#updated[@]})); then
+    printf '## ✅ automerge-keep-fresh: %s PR(s) updated\n\n' "${#updated[@]}"
+    printf -- '- #%s\n' "${updated[@]}"
+  else
+    echo "## ✅ automerge-keep-fresh: no PR behind"
+  fi
+} >>"${GITHUB_STEP_SUMMARY:-/dev/stdout}"

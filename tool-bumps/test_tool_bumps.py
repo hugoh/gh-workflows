@@ -32,13 +32,17 @@ def commit(cwd, message):
     ).stdout.strip()
 
 
-def run(cwd, base, *extra):
+def run(cwd, base, *extra, summary=""):
     argv = ["tool_bumps.py", base, *extra]
     buf = io.StringIO()
     prev = os.getcwd()
     os.chdir(cwd)
     try:
-        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(buf):
+        with (
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}),
+            contextlib.redirect_stdout(buf),
+        ):
             tool_bumps.main()
     finally:
         os.chdir(prev)
@@ -53,6 +57,32 @@ class ToolBumpsTest(unittest.TestCase):
         git(self.repo, "init", "-q")
         git(self.repo, "config", "user.email", "t@example.com")
         git(self.repo, "config", "user.name", "t")
+
+    def test_writes_a_summary_of_changed_tools(self):
+        write_manifest(self.repo, '[tools]\nuv = "1"\nhk = "1"\n')
+        base = commit(self.repo, "base")
+        write_manifest(self.repo, '[tools]\nuv = "2"\nhk = "1"\n')
+        commit(self.repo, "bump")
+        summary = Path(self.repo) / "summary.md"
+
+        run(self.repo, base, summary=summary)
+
+        self.assertEqual(
+            summary.read_text(),
+            f"## ✅ tool-bumps: 1 tool(s) changed since `{base}`\n\n- `uv`\n",
+        )
+
+    def test_summary_when_nothing_changed(self):
+        write_manifest(self.repo, '[tools]\nuv = "1"\n')
+        base = commit(self.repo, "base")
+        summary = Path(self.repo) / "summary.md"
+
+        run(self.repo, base, summary=summary)
+
+        self.assertEqual(
+            summary.read_text(),
+            f"## ✅ tool-bumps: 0 tool(s) changed since `{base}`\n",
+        )
 
     def test_changed_removed_added_and_unchanged(self):
         write_manifest(

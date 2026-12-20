@@ -78,8 +78,10 @@ def test_main_dry_run_reports_without_deleting(mock_releases, capsys):
     assert main(["--dry-run"]) == 0
     assert deleted == []
     out = capsys.readouterr().out
-    assert "Would delete release v-full-11" in out
-    assert "Would delete release v-full-12" in out
+    assert out == (
+        "## 🔍 trim-releases: would delete 2 release(s)\n\n"
+        "- `v-full-11`\n- `v-full-12`\n"
+    )
 
 
 def test_main_deletes_selected_tags(mock_releases, capsys):
@@ -88,6 +90,9 @@ def test_main_deletes_selected_tags(mock_releases, capsys):
 
     assert main([]) == 0
     assert sorted(deleted) == ["v-full-11", "v-full-12"]
+    assert capsys.readouterr().out == (
+        "## 🗑️ trim-releases: deleting 2 release(s)\n\n- `v-full-11`\n- `v-full-12`\n"
+    )
 
 
 def test_fetch_releases_parses_gh_json(monkeypatch):
@@ -126,4 +131,4 @@ def test_main_reports_when_nothing_to_delete(monkeypatch, capsys):
     )
 
     assert main([]) == 0
-    assert "No releases to delete." in capsys.readouterr().out
+    assert capsys.readouterr().out == "## ✅ trim-releases: nothing to delete\n"

@@ -1,9 +1,11 @@
 """Emit a JSON map of which manifest [tools] entries changed since a git ref."""
 
 import json
+import os
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
 
 
 def load_tools(ref: str, manifest: str) -> dict:
@@ -13,6 +15,18 @@ def load_tools(ref: str, manifest: str) -> dict:
     if proc.returncode != 0:
         return {}
     return tomllib.loads(proc.stdout.decode()).get("tools", {})
+
+
+def write_summary(base_ref: str, changed: dict) -> None:
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    bumped = sorted(key for key, is_changed in changed.items() if is_changed)
+    text = f"## ✅ tool-bumps: {len(bumped)} tool(s) changed since `{base_ref}`\n"
+    if bumped:
+        text += "\n" + "".join(f"- `{key}`\n" for key in bumped)
+    with Path(path).open("a", encoding="utf-8") as summary:
+        summary.write(text)
 
 
 def main() -> None:
@@ -27,6 +41,7 @@ def main() -> None:
         for key in set(base_tools) | set(head_tools)
     }
     print(json.dumps(changed))
+    write_summary(base_ref, changed)
 
 
 if __name__ == "__main__":

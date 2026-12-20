@@ -76,7 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$TAG" ]; then
-            echo "nothing to release"
+            echo "## ✅ release: nothing to release" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
@@ -89,6 +89,7 @@ jobs:
           else
             gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
           fi
+          echo "## ✅ release: [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
 
           if [ "$MAJOR_TAG" = "true" ]; then
             major="${TAG%%.*}"
@@ -164,4 +165,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.release.outputs.tag }}
-        run: gh release upload "$TAG" release-artifacts/* --repo "$GITHUB_REPOSITORY"
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" release-artifacts/* --repo "$GITHUB_REPOSITORY"
+          {
+            printf '## ✅ release: artifacts attached to %s\n\n' "$TAG"
+            printf -- "- \`%s\`\n" release-artifacts/*
+          } >> "$GITHUB_STEP_SUMMARY"

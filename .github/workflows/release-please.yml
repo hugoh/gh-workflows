@@ -69,3 +69,17 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
+
+      - name: Summarize
+        env:
+          TAG: ${{ steps.release.outputs.tag_name }}
+          PR: ${{ steps.release-pr.outputs.number }}
+        run: |
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          if [ -n "$TAG" ]; then
+            echo "## ✅ release-please: released [$TAG]($url/releases/tag/$TAG)"
+          elif [ -n "$PR" ]; then
+            echo "## ✅ release-please: release PR [#$PR]($url/pull/$PR) open"
+          else
+            echo "## ✅ release-please: nothing to release"
+          fi >> "$GITHUB_STEP_SUMMARY"
