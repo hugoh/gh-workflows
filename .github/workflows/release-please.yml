@@ -51,8 +51,21 @@ jobs:
       # Looked up rather than read from the action's outputs: they are empty when
       # release-please changes nothing, and the PR may already be open.
       - name: Auto-merge the release PR once its checks pass
+        id: release-pr
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName --jq '[.[] | select(.headRefName | startswith("release-please--"))][0].number // empty')
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
           [ -z "$pr" ] || gh pr merge "$pr" --auto --squash --repo "$GITHUB_REPOSITORY"
+
+      # Required checks demand an up-to-date branch, and nothing refreshes the
+      # release PR when the default branch moves without a releasable commit.
+      # The App token makes the update trigger the checks again.
+      - uses: hugoh/gh-workflows/automerge-keep-fresh@5d67a675e00bfbfef49625160aac361849a554e3 # v1.45.0
+        if: steps.release-pr.outputs.number != ''
+        with:
+          pull-request-number: ${{ steps.release-pr.outputs.number }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
