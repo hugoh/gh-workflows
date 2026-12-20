@@ -43,14 +43,15 @@ checks them before it evaluates any job's `if:`.
 
 <!-- AUTO-DOC-INPUT:START - Do not remove or modify this section -->
 
-|       INPUT       | REQUIRED | DEFAULT  |                                                                                                DESCRIPTION                                                                                                 |
-|-------------------|----------|----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-|       bump        |  false   | `"auto"` |                               Force the bump level instead of deriving it from the commits since the last tag: auto (default), patch, minor, major. Ignored when tag is set.                               |
-|     major-tag     |  false   | `false`  |                                                               Also force-move the vN major tag to the new release (for Marketplace actions)                                                                |
-|       notes       |  false   |          |                                                       Release notes body (default: cog changelog notes, falling back to GitHub auto-generated notes)                                                       |
-| package-artifacts |  false   |          |                                            Glob(s) of files produced by package-command to attach to the GitHub Release. Required when package-command is set.                                             |
-|  package-command  |  false   |          | Shell command that builds release artifacts, run after checkout with the repo's mise tools on PATH and with $TAG (e.g. v1.2.3) and $VERSION (the same without the leading v) exported. Skipped when empty. |
-|        tag        |  false   |          |                                                                        Existing tag to create a GitHub Release for; skips the bump                                                                         |
+|       INPUT       | REQUIRED |      DEFAULT      |                                                                                                DESCRIPTION                                                                                                 |
+|-------------------|----------|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|       bump        |  false   |     `"auto"`      |                               Force the bump level instead of deriving it from the commits since the last tag: auto (default), patch, minor, major. Ignored when tag is set.                               |
+|     major-tag     |  false   |      `false`      |                                                               Also force-move the vN major tag to the new release (for Marketplace actions)                                                                |
+|       notes       |  false   |                   |                                                       Release notes body (default: cog changelog notes, falling back to GitHub auto-generated notes)                                                       |
+| package-artifacts |  false   |                   |                                            Glob(s) of files produced by package-command to attach to the GitHub Release. Required when package-command is set.                                             |
+|  package-command  |  false   |                   | Shell command that builds release artifacts, run after checkout with the repo's mise tools on PATH and with $TAG (e.g. v1.2.3) and $VERSION (the same without the leading v) exported. Skipped when empty. |
+|      runs-on      |  false   | `"ubuntu-latest"` |                                                   Runner label for the job that runs package-command. Use macos-latest to package a native macOS binary.                                                   |
+|        tag        |  false   |                   |                                                                        Existing tag to create a GitHub Release for; skips the bump                                                                         |
 
 <!-- AUTO-DOC-INPUT:END -->
 
