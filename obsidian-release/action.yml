@@ -14,15 +14,17 @@ inputs:
 outputs:
   version:
     description: The version, or empty when there is nothing to release
-    value: ${{ steps.release.outputs.version }}
+    value: ${{ inputs.version || steps.bump.outputs.tag }}
 runs:
   using: composite
   steps:
-    - uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a # v4.2.0
+    - id: bump
       if: inputs.version == ''
+      uses: hugoh/cog-bump@b182bdc3fbea780a0fbe835027fa59afb04893dd # v0.4.0
       with:
-        install-only: true
-    - id: release
+        config: ${{ github.action_path }}/cog.toml
+        push: "false"
+    - if: inputs.version != ''
       shell: bash
       env:
         VERSION: ${{ inputs.version }}

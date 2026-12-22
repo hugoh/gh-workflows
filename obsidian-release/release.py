@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-"""Release an Obsidian plugin from its default branch.
-
-With no VERSION, outputs the next version cocogitto derives from the commits
-(empty when there is nothing to release). With VERSION, writes it to
-manifest.json and package.json and, when PUSH_TOKEN is set, commits, tags and
-pushes it.
+"""Write VERSION to manifest.json and package.json and, when PUSH_TOKEN is set,
+commit, tag and push it.
 """
 
 from __future__ import annotations
@@ -21,15 +17,6 @@ _BOT = "obsidian-release[bot]"
 
 def run(*cmd: str) -> str:
     return subprocess.run(cmd, check=True, text=True, stdout=subprocess.PIPE).stdout
-
-
-def next_version() -> str:
-    # cog proposes another bump when HEAD is itself the latest release
-    if run("git", "tag", "--points-at", "HEAD").strip():
-        return ""
-    config = str(Path(__file__).with_name("cog.toml"))
-    out = run("cog", "--config", config, "bump", "--auto", "--dry-run").strip()
-    return out if _VERSION.fullmatch(out) else ""
 
 
 def apply(version: str) -> None:
@@ -73,17 +60,11 @@ def push(version: str, token: str, repository: str, branch: str) -> None:
 
 
 def main() -> None:
-    version = os.environ.get("VERSION", "")
-    if not version:
-        version = next_version()
-        print(f"::notice title=obsidian-release::{version or 'nothing to release'}")
-    else:
-        apply(version)
-        if token := os.environ.get("PUSH_TOKEN"):
-            env = os.environ
-            push(version, token, env["GITHUB_REPOSITORY"], env["GITHUB_REF_NAME"])
-    with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as out:
-        out.write(f"version={version}\n")
+    env = os.environ
+    version = env["VERSION"]
+    apply(version)
+    if token := env.get("PUSH_TOKEN"):
+        push(version, token, env["GITHUB_REPOSITORY"], env["GITHUB_REF_NAME"])
 
 
 if __name__ == "__main__":

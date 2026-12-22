@@ -18,29 +18,6 @@ class Fake:
         return self.outputs.get(cmd[:2], "")
 
 
-class NextVersionTest(unittest.TestCase):
-    def next(self, **outputs):
-        fake = Fake(
-            {
-                ("git", "tag"): outputs.get("at_head", ""),
-                ("cog", "--config"): outputs["cog"],
-            }
-        )
-        with mock.patch.object(release, "run", fake):
-            return release.next_version()
-
-    def test_returns_the_version_cog_would_bump_to(self):
-        self.assertEqual(self.next(cog="0.10.0\n"), "0.10.0")
-
-    def test_empty_when_no_commit_requires_a_bump(self):
-        self.assertEqual(
-            self.next(cog="No conventional commits required a bump.\n"), ""
-        )
-
-    def test_empty_when_head_is_already_tagged(self):
-        self.assertEqual(self.next(at_head="0.10.0\n", cog="0.11.0\n"), "")
-
-
 class InDir(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -86,6 +63,20 @@ class PushTest(InDir):
         )
         commit = next(c for c in fake.calls if "commit" in c)
         self.assertIn("chore(release): 0.10.0 [skip ci]", commit)
+
+
+class MainTest(InDir):
+    def test_only_writes_the_files_without_a_token(self):
+        fake = Fake({})
+        with (
+            mock.patch.object(release, "run", fake),
+            mock.patch.dict(os.environ, {"VERSION": "0.10.0"}, clear=True),
+        ):
+            release.main()
+        self.assertEqual(
+            json.loads(Path("manifest.json").read_text())["version"], "0.10.0"
+        )
+        self.assertEqual(fake.calls, [])
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 # obsidian-release
 
 Releases an Obsidian plugin from its default branch: works out the next version
-from the Conventional Commits, writes it to `manifest.json` and `package.json`,
+with
+[`hugoh/cog-bump`](https://github.com/hugoh/cog-bump), writes it to `manifest.json` and `package.json`,
 then commits, tags and pushes it. The tag is unprefixed, as Obsidian requires.
 
 Call it without `version` (full history checked out) to get the next one, and
