@@ -3,6 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from unittest import mock
 
 import release
@@ -77,6 +78,35 @@ class MainTest(InDir):
             json.loads(Path("manifest.json").read_text())["version"], "0.10.0"
         )
         self.assertEqual(fake.calls, [])
+
+
+class SummaryTest(InDir):
+    ENV: ClassVar[dict[str, str]] = {
+        "VERSION": "0.10.0",
+        "GITHUB_REPOSITORY": "o/r",
+        "GITHUB_REF_NAME": "main",
+        "GITHUB_SERVER_URL": "https://github.com",
+        "GITHUB_STEP_SUMMARY": "summary.md",
+    }
+
+    def release(self, **env):
+        with (
+            mock.patch.object(release, "run", Fake({})),
+            mock.patch.dict(os.environ, {**self.ENV, **env}, clear=True),
+        ):
+            release.main()
+
+    def test_links_the_release_once_it_is_tagged(self):
+        self.release(PUSH_TOKEN="tok")
+        self.assertEqual(
+            Path("summary.md").read_text(),
+            "## ✅ obsidian-release: tagged "
+            "[0.10.0](https://github.com/o/r/releases/tag/0.10.0) on main\n",
+        )
+
+    def test_says_nothing_when_it_only_writes_the_files(self):
+        self.release()
+        self.assertFalse(Path("summary.md").exists())
 
 
 if __name__ == "__main__":

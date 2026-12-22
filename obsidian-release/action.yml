@@ -24,6 +24,13 @@ runs:
       with:
         config: ${{ github.action_path }}/cog.toml
         push: "false"
+    - if: inputs.version == ''
+      shell: bash
+      env:
+        VERSION: ${{ steps.bump.outputs.tag }}
+      run: |
+        echo "## ✅ obsidian-release: ${VERSION:+next version }${VERSION:-nothing to release}" \
+          >> "$GITHUB_STEP_SUMMARY"
     - if: inputs.version != ''
       shell: bash
       env:
