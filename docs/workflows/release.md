@@ -12,7 +12,14 @@ unreleasable (e.g. `ci:`/`chore:`-only).
 `$VERSION` (without the leading `v`) exported and the repo's mise tools on
 `PATH`; the files it produces (`package-artifacts` glob) get a build provenance
 attestation and are uploaded to the Release. The command runs in a job with
-read-only access. Check a download with:
+read-only access.
+
+With `package-command`, the Release is a draft until its files are uploaded, so
+that it works with [immutable
+releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases).
+If packaging or publishing fails, the draft stays: re-run the failed jobs.
+
+Check a download with:
 
 ```sh
 gh attestation verify <file> --repo <owner>/<repo> \
