@@ -22,6 +22,7 @@ from `action.yml` by `mise run gen`).
 | [`tool-bumps`](tool-bumps/) | JSON map of which `mise.toml` tools changed since a base ref, for gating jobs |
 | [`mise-latest-versions`](mise-latest-versions/) | JSON array of the newest N version series of a mise tool, for a test matrix |
 | [`trim-releases`](trim-releases/) | delete old GitHub releases on a retention policy |
+| [`obsidian-release`](obsidian-release/) | version, commit and tag an Obsidian plugin release |
 | [`automerge-keep-fresh`](automerge-keep-fresh/) | update branches for stale auto-merge PRs |
 
 Two more actions live in their own repos (GitHub Marketplace only publishes an
