@@ -1,0 +1,8 @@
+# Obsidian needs an unprefixed tag equal to the manifest version.
+tag_prefix = ""
+disable_changelog = true
+disable_bump_commit = true
+ignore_merge_commits = true
+
+[commit_types.perf]
+bump_patch = true

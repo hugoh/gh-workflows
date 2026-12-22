@@ -38,6 +38,11 @@ local linters = (common) {
         check = "uv run --no-project --python 3.12 --with pytest --with pytest-cov pytest -q --cov --cov-report=term-missing"
         profiles = List("ci")
     }
+    ["obsidian-release-tests"] {
+        dir = "obsidian-release"
+        check = "uv run --no-project --python 3.12 python -m unittest"
+        profiles = List("ci")
+    }
     ["trim-releases-tests"] {
         dir = "trim-releases"
         check = "uv run --no-project --python 3.12 --with pytest --with pytest-cov pytest -q --cov --cov-report=term-missing --cov-fail-under=100"

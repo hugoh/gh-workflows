@@ -1,0 +1,30 @@
+name: obsidian-release
+description: >-
+  Work out, apply and push an Obsidian plugin's next version. Check out the full
+  history first when no version is given.
+inputs:
+  version:
+    description: Version to write to manifest.json and package.json (empty = work out the next one)
+    required: false
+    default: ""
+  push-token:
+    description: Token to commit, tag and push the version with (empty = only write the files)
+    required: false
+    default: ""
+outputs:
+  version:
+    description: The version, or empty when there is nothing to release
+    value: ${{ steps.release.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a # v4.2.0
+      if: inputs.version == ''
+      with:
+        install-only: true
+    - id: release
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        PUSH_TOKEN: ${{ inputs.push-token }}
+      run: python3 "$GITHUB_ACTION_PATH/release.py"
