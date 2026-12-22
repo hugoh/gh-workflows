@@ -59,12 +59,25 @@ def push(version: str, token: str, repository: str, branch: str) -> None:
     )
 
 
+def summarize(version: str) -> None:
+    env = os.environ
+    url = (
+        f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/releases/tag/{version}"
+    )
+    line = (
+        f"## ✅ obsidian-release: tagged [{version}]({url}) on {env['GITHUB_REF_NAME']}"
+    )
+    with Path(env["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+        print(line, file=summary)
+
+
 def main() -> None:
     env = os.environ
     version = env["VERSION"]
     apply(version)
     if token := env.get("PUSH_TOKEN"):
         push(version, token, env["GITHUB_REPOSITORY"], env["GITHUB_REF_NAME"])
+        summarize(version)
 
 
 if __name__ == "__main__":
