@@ -32,6 +32,32 @@ auto-generated notes unless `notes` is set.
 
 `major-tag: true` also force-moves the `vN` major tag — for Marketplace actions.
 
+## Pre-releases
+
+`version` releases exactly that version instead of a bump. With a suffix, such
+as `5.0.0-rc.1`, it is a pre-release: it can be cut from any branch, is marked
+as a pre-release on GitHub, and never moves the major tag. Renovate doesn't
+offer pre-releases to repos on a stable version. Without a suffix, it must run
+on the default branch. The next `auto` release after an `-rc.1` on the same
+history is the stable version.
+
+GitHub may refuse to let a workflow's token tag a commit whose
+`.github/workflows` differs from the default branch. In that case push the tag
+yourself, then pass it as `tag` in a run from the default branch.
+
+Expose it, and `dry-run`, through the caller's `workflow_dispatch`:
+
+```yaml
+on:
+  workflow_dispatch:
+    inputs:
+      version: { type: string, default: "" }
+      dry_run: { type: boolean, default: false }
+```
+
+`dry-run` works out the version and builds the artifacts, but pushes no tag,
+creates no Release and attests nothing.
+
 The `tag` output is the released tag, or empty when there was nothing to
 release.
 
@@ -57,12 +83,14 @@ checks them before it evaluates any job's `if:`.
 |       INPUT       | REQUIRED |      DEFAULT      |                                                                                                DESCRIPTION                                                                                                 |
 |-------------------|----------|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 |       bump        |  false   |     `"auto"`      |                               Force the bump level instead of deriving it from the commits since the last tag: auto (default), patch, minor, major. Ignored when tag is set.                               |
+|      dry-run      |  false   |      `false`      |                                                Work out the version and build the artifacts without pushing a tag, creating a release or attesting anything                                                |
 |     major-tag     |  false   |      `false`      |                                                               Also force-move the vN major tag to the new release (for Marketplace actions)                                                                |
 |       notes       |  false   |                   |                                                       Release notes body (default: cog changelog notes, falling back to GitHub auto-generated notes)                                                       |
 | package-artifacts |  false   |                   |                                            Glob(s) of files produced by package-command to attach to the GitHub Release. Required when package-command is set.                                             |
 |  package-command  |  false   |                   | Shell command that builds release artifacts, run after checkout with the repo's mise tools on PATH and with $TAG (e.g. v1.2.3) and $VERSION (the same without the leading v) exported. Skipped when empty. |
 |      runs-on      |  false   | `"ubuntu-latest"` |                                                   Runner label for the job that runs package-command. Use macos-latest to package a native macOS binary.                                                   |
 |        tag        |  false   |                   |                                                                        Existing tag to create a GitHub Release for; skips the bump                                                                         |
+|      version      |  false   |                   |                      Release exactly this version, such as 5.0.0-rc.1, instead of a bump. A suffix makes it a pre-release, which may be cut from any branch. Ignored when tag is set.                      |
 
 <!-- AUTO-DOC-INPUT:END -->
 

@@ -40,6 +40,19 @@ on: # yamllint disable-line rule:truthy
           package a native macOS binary.
         type: string
         default: ubuntu-latest
+      version:
+        description: >-
+          Release exactly this version, such as 5.0.0-rc.1, instead of a bump. A
+          suffix makes it a pre-release, which may be cut from any branch.
+          Ignored when tag is set.
+        type: string
+        default: ""
+      dry-run:
+        description: >-
+          Work out the version and build the artifacts without pushing a tag,
+          creating a release or attesting anything
+        type: boolean
+        default: false
     outputs:
       tag:
         description: The tag that was released, or empty when there was nothing to release
@@ -47,8 +60,10 @@ on: # yamllint disable-line rule:truthy
 
 permissions: {}
 
+# Dry runs get a group of their own: a newer queued run cancels an older one,
+# which must never be a real release.
 concurrency:
-  group: release
+  group: ${{ inputs.dry-run && format('release-dry-run-{0}', github.run_id) || 'release' }}
   cancel-in-progress: false
 
 jobs:
@@ -65,17 +80,63 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Guard manual runs to the default branch
+        if: github.event_name == 'workflow_dispatch' && inputs.tag == '' && inputs.version == '' && !inputs.dry-run
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+            echo "::error title=release::a stable release must come from $DEFAULT_BRANCH; from a branch, set a version such as 5.0.0-rc.1"
+            exit 1
+          fi
+
+      - name: Tag an explicit version
+        id: explicit
+        if: inputs.tag == '' && inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          number='(0|[1-9][0-9]*)'
+          if ! [[ "$VERSION" =~ ^$number\.$number\.$number(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]]; then
+            echo "::error title=release::invalid version '$VERSION': use one such as 5.0.0 or 5.0.0-rc.1, without a leading v"
+            exit 1
+          fi
+          if [[ "$VERSION" != *-* && "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo "::error title=release::a stable release must come from $DEFAULT_BRANCH; from a branch, use a version such as $VERSION-rc.1"
+            exit 1
+          fi
+          tag="v$VERSION"
+          if [ "$DRY_RUN" != "true" ]; then
+            existing=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
+            if [ -z "$existing" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$(git rev-parse HEAD)" > /dev/null || {
+                echo "::error title=release::could not create $tag. If the branch changes .github/workflows, push the tag yourself, then run this again from $DEFAULT_BRANCH with it as the tag input"
+                exit 1
+              }
+            elif [ "$existing" != "$(git rev-parse HEAD)" ] || gh release view "$tag" > /dev/null 2>&1; then
+              echo "::error title=release::$tag already exists"
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - id: bump
-        if: inputs.tag == ''
+        if: inputs.tag == '' && inputs.version == ''
         uses: hugoh/cog-bump@ac9398df66bbccdc1aaad0d4fe8dfe4e35ee768e # v0.5.0
         with:
           bump: ${{ inputs.bump || 'auto' }}
+          push: ${{ !inputs.dry-run }}
 
       - name: Create a GitHub release
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ inputs.tag != '' && inputs.tag || steps.bump.outputs.tag }}
+          TAG: ${{ inputs.tag || steps.explicit.outputs.tag || steps.bump.outputs.tag }}
+          DRY_RUN: ${{ inputs.dry-run }}
           EXISTING_TAG: ${{ steps.bump.outputs.existing-tag }}
           INPUT_NOTES: ${{ inputs.notes }}
           COG_NOTES: ${{ steps.bump.outputs.notes }}
@@ -95,6 +156,10 @@ jobs:
             exit 0
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "## 🔍 release: would release $TAG (dry run)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
 
           if [ -n "$INPUT_NOTES" ]; then
             notes=(--notes "$INPUT_NOTES")
@@ -108,13 +173,15 @@ jobs:
           # draft until the publish job has uploaded them.
           draft=()
           if [ -n "$PACKAGE_COMMAND" ]; then draft=(--draft); fi
-          gh release create "$TAG" --verify-tag --title "$TAG" "${notes[@]}" "${draft[@]}"
+          prerelease=()
+          case "$TAG" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$TAG" --verify-tag --title "$TAG" "${notes[@]}" "${draft[@]}" "${prerelease[@]}"
           echo "## ✅ release: [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
 
-          if [ "$MAJOR_TAG" = "true" ]; then
+          if [ "$MAJOR_TAG" = "true" ] && [ ${#prerelease[@]} -eq 0 ]; then
             major="${TAG%%.*}"
             # Re-running an old commit must not move the major tag back.
-            newest="$(git for-each-ref --count=1 --sort=-version:refname --format='%(refname:short)' "refs/tags/${major}.*")"
+            newest="$(git tag --list "${major}.*" --sort=-version:refname | sed '/-/d' | sed -n 1p)"
             if [ "$resumed" = "true" ] && [ "$TAG" != "$newest" ]; then exit 0; fi
             sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.sha')"
             gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${major}" \
@@ -136,7 +203,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: refs/tags/${{ needs.release.outputs.tag }}
+          # A dry run pushed no tag: build the triggering commit.
+          ref: ${{ !inputs.dry-run && format('refs/tags/{0}', needs.release.outputs.tag) || '' }}
 
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
@@ -181,16 +249,26 @@ jobs:
           path: release-artifacts
 
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !inputs.dry-run }}
         with:
           subject-path: release-artifacts/*
 
+      - name: List the artifacts of a dry run
+        if: inputs.dry-run
+        run: |
+          {
+            printf '## 🔍 release: artifacts built (dry run)\n\n'
+            printf -- "- \`%s\`\n" release-artifacts/*
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Attach release artifacts
+        if: ${{ !inputs.dry-run }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.release.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release upload "$TAG" release-artifacts/* --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" release-artifacts/* --clobber --repo "$GITHUB_REPOSITORY"
           gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
           {
             printf '## ✅ release: artifacts attached to %s\n\n' "$TAG"
