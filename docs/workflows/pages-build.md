@@ -3,7 +3,8 @@
 `workflow_call` GitHub Pages build: [`setup`](../../setup/), then
 `mise run pages-build`, then upload the result as the run's Pages artifact. On
 pull requests the site is built but not uploaded. Each repo only provides the
-`pages-build` task, whatever generator it uses.
+`pages-build` task, whatever generator it uses. A site without an `index.html`
+in `path` fails the build.
 
 Put it behind the caller's `ci-gate`, and deploy with
 [`pages-deploy.yml`](pages-deploy.md) after the gate: a broken site then fails

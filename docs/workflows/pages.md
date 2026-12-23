@@ -3,7 +3,7 @@
 `workflow_call` GitHub Pages publish: [`setup`](../../setup/), then
 `mise run pages-build`, then deploy. Each repo only provides the `pages-build`
 task, whatever generator it uses. On pull requests the site is built but not
-deployed.
+deployed. A site without an `index.html` in `path` fails the build.
 
 To deploy only once a `ci-gate` passes, use
 [`pages-build.yml`](pages-build.md) and [`pages-deploy.yml`](pages-deploy.md)

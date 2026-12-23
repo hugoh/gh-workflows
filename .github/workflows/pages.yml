@@ -30,6 +30,19 @@ jobs:
           ref: ${{ inputs.ref }}
       - name: Build site
         run: mise run pages-build
+      - name: Check and summarize the site
+        env:
+          SITE: ${{ inputs.path }}
+          NOTE: ${{ github.event_name == 'pull_request' && ', not uploaded on a pull request' || '' }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$SITE/index.html" ]; then
+            echo "::error title=pages::no index.html in '$SITE': check the path input and the pages-build task"
+            exit 1
+          fi
+          files=$(find -L "$SITE" -type f | wc -l | tr -d ' ')
+          size=$(du -shL "$SITE" | cut -f1)
+          echo "## ✅ pages: site built ($files files, $size)$NOTE" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -54,3 +67,8 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Summarize the deployment
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          echo "## ✅ pages: deployed to $PAGE_URL" | tee -a "$GITHUB_STEP_SUMMARY"
