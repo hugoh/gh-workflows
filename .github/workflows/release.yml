@@ -53,6 +53,17 @@ on: # yamllint disable-line rule:truthy
           creating a release or attesting anything
         type: boolean
         default: false
+      tag-app-client-id:
+        description: >-
+          Client ID of a GitHub App that creates the tags instead of
+          GITHUB_TOKEN. Needs the TAG_APP_PRIVATE_KEY secret, stored in the
+          caller's release and prerelease environments.
+        type: string
+        default: ""
+    secrets:
+      TAG_APP_PRIVATE_KEY:
+        description: Private key of the tag App; pass it by name even though it only exists in the environments
+        required: false
     outputs:
       tag:
         description: The tag that was released, or empty when there was nothing to release
@@ -61,20 +72,38 @@ on: # yamllint disable-line rule:truthy
 permissions: {}
 
 # Dry runs get a group of their own: a newer queued run cancels an older one,
-# which must never be a real release.
+# which must never be a real release. So do pre-releases, or one that waits for
+# approval would hold up the stable releases.
 concurrency:
-  group: ${{ inputs.dry-run && format('release-dry-run-{0}', github.run_id) || 'release' }}
+  group: >-
+    ${{ inputs.dry-run && format('release-dry-run-{0}', github.run_id)
+    || contains(inputs.tag || inputs.version, '-') && format('prerelease-{0}', inputs.tag || inputs.version)
+    || 'release' }}
   cancel-in-progress: false
 
 jobs:
   release:
     timeout-minutes: 10
     runs-on: ubuntu-latest
+    # An empty name means no environment.
+    environment: >-
+      ${{ inputs.tag-app-client-id != '' && !inputs.dry-run
+      && (contains(inputs.tag || inputs.version, '-') && 'prerelease' || 'release') || '' }}
     permissions:
       contents: write
     outputs:
       tag: ${{ steps.release.outputs.tag }}
     steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        if: inputs.tag-app-client-id != '' && !inputs.dry-run
+        with:
+          client-id: ${{ inputs.tag-app-client-id }}
+          private-key: ${{ secrets.TAG_APP_PRIVATE_KEY }}
+          permission-contents: write
+          # To tag a commit that changes .github/workflows.
+          permission-workflows: write
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -97,7 +126,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           DRY_RUN: ${{ inputs.dry-run }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           number='(0|[1-9][0-9]*)'
@@ -114,7 +143,7 @@ jobs:
             existing=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
             if [ -z "$existing" ]; then
               gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$(git rev-parse HEAD)" > /dev/null || {
-                echo "::error title=release::could not create $tag. If the branch changes .github/workflows, push the tag yourself, then run this again from $DEFAULT_BRANCH with it as the tag input"
+                echo "::error title=release::could not create $tag. Without a tag App, GitHub may refuse this for a branch that changes .github/workflows: see docs/workflows/release.md"
                 exit 1
               }
             elif [ "$existing" != "$(git rev-parse HEAD)" ] || gh release view "$tag" > /dev/null 2>&1; then
@@ -130,11 +159,13 @@ jobs:
         with:
           bump: ${{ inputs.bump || 'auto' }}
           push: ${{ !inputs.dry-run }}
+          token: ${{ steps.app-token.outputs.token || github.token }}
 
       - name: Create a GitHub release
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || steps.explicit.outputs.tag || steps.bump.outputs.tag }}
           DRY_RUN: ${{ inputs.dry-run }}
           EXISTING_TAG: ${{ steps.bump.outputs.existing-tag }}
@@ -184,6 +215,7 @@ jobs:
             newest="$(git tag --list "${major}.*" --sort=-version:refname | sed '/-/d' | sed -n 1p)"
             if [ "$resumed" = "true" ] && [ "$TAG" != "$newest" ]; then exit 0; fi
             sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.sha')"
+            export GH_TOKEN="$TAG_TOKEN"
             gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${major}" \
               -f "sha=${sha}" -F force=true \
             || gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \

@@ -71,6 +71,7 @@ jobs:
     with:
       version: 0.0.0-ci.1
       dry-run: true
+      tag-app-client-id: ${{ vars.TAG_APP_CLIENT_ID }}
       package-command: mkdir dist && echo "$TAG $VERSION" > dist/artifact.txt
       package-artifacts: dist/*
 
@@ -189,3 +190,6 @@ jobs:
       notes: ${{ inputs.notes || '' }}
       version: ${{ inputs.version || '' }}
       dry-run: ${{ inputs.dry-run || false }}
+      tag-app-client-id: ${{ vars.TAG_APP_CLIENT_ID }}
+    secrets:
+      TAG_APP_PRIVATE_KEY: ${{ secrets.TAG_APP_PRIVATE_KEY }}
