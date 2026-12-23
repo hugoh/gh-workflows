@@ -169,8 +169,11 @@ jobs:
     # A merged Renovate update waits for the weekly run or the next release of
     # my own changes, whichever comes first, unless it is a security fix.
     # workflow_dispatch can run from any branch: only pre-releases may leave one.
+    # Without a status function, GitHub also skips this job when a job behind
+    # ci-gate was skipped, as test-attest is outside PRs.
     if: >-
-      github.event_name != 'pull_request'
+      !cancelled() && needs.ci-gate.result == 'success'
+      && github.event_name != 'pull_request'
       && (github.ref == 'refs/heads/main' || contains(inputs.version, '-') || inputs.dry-run)
       && (github.event_name != 'push'
         || !startsWith(github.event.head_commit.message, 'fix(deps)')
