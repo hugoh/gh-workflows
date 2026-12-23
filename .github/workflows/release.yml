@@ -76,12 +76,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag != '' && inputs.tag || steps.bump.outputs.tag }}
+          EXISTING_TAG: ${{ steps.bump.outputs.existing-tag }}
           INPUT_NOTES: ${{ inputs.notes }}
           COG_NOTES: ${{ steps.bump.outputs.notes }}
           MAJOR_TAG: ${{ inputs.major-tag }}
           PACKAGE_COMMAND: ${{ inputs.package-command }}
         run: |
           set -euo pipefail
+          # A re-run after a failure finds its tag already pushed: create the
+          # release if it is still missing.
+          resumed=false
+          if [ -z "$TAG" ] && [ -n "$EXISTING_TAG" ] && ! gh release view "$EXISTING_TAG" > /dev/null 2>&1; then
+            TAG="$EXISTING_TAG"
+            resumed=true
+          fi
           if [ -z "$TAG" ]; then
             echo "## ✅ release: nothing to release" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -105,6 +113,9 @@ jobs:
 
           if [ "$MAJOR_TAG" = "true" ]; then
             major="${TAG%%.*}"
+            # Re-running an old commit must not move the major tag back.
+            newest="$(git for-each-ref --count=1 --sort=-version:refname --format='%(refname:short)' "refs/tags/${major}.*")"
+            if [ "$resumed" = "true" ] && [ "$TAG" != "$newest" ]; then exit 0; fi
             sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.sha')"
             gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${major}" \
               -f "sha=${sha}" -F force=true \

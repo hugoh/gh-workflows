@@ -26,6 +26,10 @@ gh attestation verify <file> --repo <owner>/<repo> \
   --signer-repo hugoh/gh-workflows
 ```
 
+If creating the Release fails after the tag was pushed, re-run the failed jobs:
+the re-run creates the missing Release for that tag, with GitHub's
+auto-generated notes unless `notes` is set.
+
 `major-tag: true` also force-moves the `vN` major tag — for Marketplace actions.
 
 The `tag` output is the released tag, or empty when there was nothing to
