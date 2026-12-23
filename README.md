@@ -42,7 +42,9 @@ Action from a repository root):
 | Workflow | What it does |
 |---|---|
 | [`.github/workflows/hk.yml`](docs/workflows/hk.md) | `workflow_call` wrapper around `setup` + `hk-check` |
-| [`.github/workflows/pages.yml`](docs/workflows/pages.md) | `workflow_call` GitHub Pages build and deploy via `mise run pages-build` |
+| [`.github/workflows/pages.yml`](docs/workflows/pages.md) | `workflow_call` GitHub Pages build and deploy in one go, for a deploy that follows a release |
+| [`.github/workflows/pages-build.yml`](docs/workflows/pages-build.md) | `workflow_call` GitHub Pages build via `mise run pages-build`, to run before a `ci-gate` |
+| [`.github/workflows/pages-deploy.yml`](docs/workflows/pages-deploy.md) | `workflow_call` GitHub Pages deploy of that build, to run after the gate |
 | [`.github/workflows/release.yml`](docs/workflows/release.md) | `workflow_call` tag + GitHub Release via `hugoh/cog-bump` |
 | [`.github/workflows/release-please.yml`](docs/workflows/release-please.md) | `workflow_call` release-please release PR with App token and squash auto-merge |
 | [`.github/workflows/secret-scan.yml`](docs/workflows/secret-scan.md) | `workflow_call` TruffleHog OSS verified-secret scan |

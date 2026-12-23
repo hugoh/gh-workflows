@@ -5,6 +5,10 @@
 task, whatever generator it uses. On pull requests the site is built but not
 deployed.
 
+To deploy only once a `ci-gate` passes, use
+[`pages-build.yml`](pages-build.md) and [`pages-deploy.yml`](pages-deploy.md)
+instead. This one suits a deploy that follows a release (`ref`).
+
 The repo's Pages source must be set to "GitHub Actions".
 
 ## Usage
