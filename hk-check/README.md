@@ -7,6 +7,9 @@ report diagnostics also appear as inline annotations and a job summary. Expects
 `hk` (and the repo's tools) already on `PATH`; run [`setup`](../setup/) first.
 The hk version is the one `mise.toml` pins: the action installs nothing.
 
+`PINACT_GITHUB_TOKEN` defaults to the job's `github.token`, so pinact doesn't hit
+the anonymous API rate limit. To use another token, set it in the step's `env`.
+
 `files` goes to `jdx/hk-action` as is: `all` (the default) checks every file,
 `changed` checks the files that differ from the base (`--from-ref <base>
 --to-ref HEAD`), and `none` selects nothing. The action's README says what the
