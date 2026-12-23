@@ -82,7 +82,7 @@ def test_updates_only_requested_pr(tmp_path):
         """#!/usr/bin/env bash
 set -e
 if [[ "$1 $2" == "pr view" ]]; then
-  [[ "$3" == "12" ]] && printf '12\\n'
+  [[ "$3" == "12" ]] && printf 'BEHIND\\n'
 elif [[ "$1" == "api" ]]; then
   printf '%s\\n' "$*"
 fi
@@ -92,6 +92,42 @@ fi
 
     assert "Updating PR #12" in result.stdout
     assert "pr list" not in result.stdout
+
+
+def test_waits_for_the_requested_prs_merge_state(tmp_path):
+    state = tmp_path / "state"
+    state.write_text("0")
+    result = run_script(
+        tmp_path,
+        """#!/usr/bin/env bash
+set -e
+state="${GH_TEST_STATE:?}"
+if [[ "$1 $2" == "pr view" ]]; then
+  count=$(cat "$state")
+  printf '%s' "$((count + 1))" > "$state"
+  if [[ "$count" -ge 2 ]]; then echo BEHIND; else echo UNKNOWN; fi
+fi
+""",
+        pr_number="12",
+        GH_TEST_STATE=str(state),
+        MAX_ATTEMPTS="3",
+        RETRY_SECONDS="0",
+    )
+
+    assert "Updating PR #12" in result.stdout
+
+
+def test_warns_when_the_merge_state_stays_unknown(tmp_path):
+    result = run_script(
+        tmp_path,
+        "#!/usr/bin/env bash\necho UNKNOWN\n",
+        pr_number="12",
+        MAX_ATTEMPTS="2",
+        RETRY_SECONDS="0",
+    )
+
+    assert "::warning" in result.stdout
+    assert "Updating" not in result.stdout
 
 
 def test_summarizes_when_no_pr_is_behind(tmp_path):

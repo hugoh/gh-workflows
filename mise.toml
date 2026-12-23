@@ -67,6 +67,11 @@ description = "Run the obsidian-release test suite"
 dir = "obsidian-release"
 run = "uv run --no-project --python 3.12 python -m unittest"
 
+[tasks."test:automerge-keep-fresh"]
+description = "Run the automerge-keep-fresh test suite"
+dir = "scripts"
+run = "uv run --no-project --python 3.12 --with pytest pytest -q"
+
 [tasks."test:trim-releases"]
 description = "Run the trim-releases test suite"
 dir = "trim-releases"

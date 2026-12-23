@@ -49,7 +49,12 @@ Action from a repository root):
 | [`.github/workflows/semantic-pr.yml`](docs/workflows/semantic-pr.md) | `workflow_call` Conventional-Commit PR-title lint via `amannn/action-semantic-pull-request` |
 
 This repo runs its own workflows through [`ci.yml`](.github/workflows/ci.yml):
-`hk` and `secret-scan` feed a `ci-gate` job that `release` waits on. The
+`hk`, `secret-scan` and the `test-*` jobs feed a `ci-gate` job that `release`
+waits on. The `test-*` jobs run the actions a lint pass doesn't reach (a dry run
+of `release.yml`, among others), because Renovate's updates merge themselves once
+CI is green. My own changes release when they merge; Renovate's updates
+(`fix(deps)`, cog-bump's included) wait for the next release or for Saturday's
+scheduled run, except security fixes. The
 reusable workflows above have no `push`/`pull_request` triggers of their own;
 `secret-scan.yml` keeps its weekly `schedule` and `workflow_dispatch`.
 

@@ -5,6 +5,10 @@ on: # yamllint disable-line rule:truthy
     branches:
       - main
   pull_request:
+  # Saturday, once Renovate's weekly window has closed: releases the
+  # updates merged since the last release (see the release job).
+  schedule:
+    - cron: "17 14 * * 6"
   workflow_dispatch:
     inputs:
       tag:
@@ -21,6 +25,15 @@ on: # yamllint disable-line rule:truthy
           - patch
           - minor
           - major
+      version:
+        description: Release exactly this version, e.g. 2.0.0-rc.1; a suffix makes it a pre-release, allowed from any branch
+        required: false
+        type: string
+      dry-run:
+        description: Work out the version without releasing it
+        required: false
+        type: boolean
+        default: false
       notes:
         description: "Release notes body (default: cog changelog notes, falling back to GitHub auto-generated notes)"
         required: false
@@ -45,9 +58,103 @@ jobs:
     permissions:
       contents: read
 
+  # The jobs below run what hk and secret-scan don't, so that an update to one of
+  # those actions can't merge itself untested. Not covered, since they need a
+  # real deployment or App key: actions/deploy-pages, googleapis/release-please-action
+  # and actions/create-github-app-token.
+  test-release:
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      version: 0.0.0-ci.1
+      dry-run: true
+      package-command: mkdir dist && echo "$TAG $VERSION" > dist/artifact.txt
+      package-artifacts: dist/*
+
+  test-actions:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: $/setup
+        with:
+          fetch-depth: "0"
+          apt-packages: tree
+          extra-cache-key-cmd: echo ci
+          extra-cache-paths: /tmp/ci-cache
+      - name: Check what setup installed
+        run: |
+          tree --version
+          mkdir -p /tmp/ci-cache "$RUNNER_TEMP/site"
+          echo ci | tee /tmp/ci-cache/file "$RUNNER_TEMP/site/index.html"
+      - id: versions
+        uses: $/mise-latest-versions
+        with:
+          tool: uv
+      - id: tools
+        uses: $/tool-bumps
+      - uses: $/trim-releases
+        with:
+          dry-run: "true"
+      - name: Check the outputs
+        env:
+          VERSIONS: ${{ steps.versions.outputs.matrix }}
+          TOOLS: ${{ steps.tools.outputs.tools }}
+        run: |
+          jq -e 'length == 3' <<< "$VERSIONS"
+          jq -e 'type == "object"' <<< "$TOOLS"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+      # From main, whose commit messages are known to be valid.
+      - name: Go back to the base of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git checkout --quiet "$BASE_SHA"
+      # Forced, as the commit may already be released. A re-run tags nothing.
+      - id: bump
+        uses: hugoh/cog-bump@ac9398df66bbccdc1aaad0d4fe8dfe4e35ee768e # v0.5.0
+        with:
+          bump: patch
+          push: "false"
+      - name: Check the bump
+        if: github.run_attempt == 1
+        env:
+          TAG: ${{ steps.bump.outputs.tag }}
+        run: '[[ "$TAG" == v*.*.* ]]'
+
+  # Signed by this workflow, not by release.yml, so it can't pass for a release.
+  # A fork's token can't sign.
+  test-attest:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - run: echo "gh-workflows CI test, not a release (run $GITHUB_RUN_ID)" > ci-test.txt
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ci-test.txt
+      - run: |
+          for _ in 1 2 3; do
+            gh attestation verify ci-test.txt --repo "$GITHUB_REPOSITORY" && exit 0
+            sleep 10
+          done
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   ci-gate:
     if: always()
-    needs: [hk, secret-scan]
+    needs: [hk, secret-scan, test-release, test-actions, test-attest]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
@@ -55,10 +162,19 @@ jobs:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         with:
           jobs: ${{ toJSON(needs) }}
+          allowed-skips: test-attest
 
   release:
     needs: ci-gate
-    if: github.event_name != 'pull_request'
+    # A merged Renovate update waits for the weekly run or the next release of
+    # my own changes, whichever comes first, unless it is a security fix.
+    # workflow_dispatch can run from any branch: only pre-releases may leave one.
+    if: >-
+      github.event_name != 'pull_request'
+      && (github.ref == 'refs/heads/main' || contains(inputs.version, '-') || inputs.dry-run)
+      && (github.event_name != 'push'
+        || !startsWith(github.event.head_commit.message, 'fix(deps)')
+        || contains(github.event.head_commit.message, '[SECURITY]'))
     uses: ./.github/workflows/release.yml
     permissions:
       contents: write
@@ -68,3 +184,5 @@ jobs:
       tag: ${{ inputs.tag || '' }}
       bump: ${{ inputs.bump || 'auto' }}
       notes: ${{ inputs.notes || '' }}
+      version: ${{ inputs.version || '' }}
+      dry-run: ${{ inputs.dry-run || false }}
