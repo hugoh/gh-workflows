@@ -44,9 +44,9 @@ offer pre-releases to repos on a stable version. Without a suffix, it must run
 on the default branch. The next `auto` release after an `-rc.1` on the same
 history is the stable version.
 
-Without a [tag App](#tag-app), GitHub may refuse to let a workflow's token tag
-a commit whose `.github/workflows` differs from the default branch. In that case
-push the tag yourself, then pass it as `tag` in a run from the default branch.
+GitHub may refuse to let a workflow's token tag a commit whose
+`.github/workflows` differs from the default branch. In that case push the tag
+yourself, then pass it as `tag` in a run from the default branch.
 
 Expose it, and `dry-run`, through the caller's `workflow_dispatch`:
 
@@ -60,31 +60,6 @@ on:
 
 `dry-run` works out the version and builds the artifacts, but pushes no tag,
 creates no Release and attests nothing.
-
-## Tag App
-
-By default `GITHUB_TOKEN` creates the tags, so any workflow job with
-`contents: write` could create one too. With `tag-app-client-id`, a GitHub App
-does it instead, and a tag ruleset can then refuse everyone else:
-
-- The App needs `contents: write` and `workflows: write`, and must be installed
-  on the repo.
-- Its private key goes into two environments of the calling repo as
-  `TAG_APP_PRIVATE_KEY`: `release`, limited to the default branch, and
-  `prerelease`, open to any branch but with a required reviewer. The release job
-  runs in the one that fits the version.
-- Pass the key by name. If it is missing, the release fails instead of falling
-  back to `GITHUB_TOKEN`.
-
-```yaml
-    with:
-      tag-app-client-id: ${{ vars.TAG_APP_CLIENT_ID }}
-    secrets:
-      TAG_APP_PRIVATE_KEY: ${{ secrets.TAG_APP_PRIVATE_KEY }}
-```
-
-A dry run uses neither the App nor an environment. Tags created by an App trigger
-workflows that run on tag pushes; those created by `GITHUB_TOKEN` don't.
 
 ## Usage
 
@@ -115,7 +90,6 @@ checks them before it evaluates any job's `if:`.
 |  package-command  |  false   |                   | Shell command that builds release artifacts, run after checkout with the repo's mise tools on PATH and with $TAG (e.g. v1.2.3) and $VERSION (the same without the leading v) exported. Skipped when empty. |
 |      runs-on      |  false   | `"ubuntu-latest"` |                                                   Runner label for the job that runs package-command. Use macos-latest to package a native macOS binary.                                                   |
 |        tag        |  false   |                   |                                                                        Existing tag to create a GitHub Release for; skips the bump                                                                         |
-| tag-app-client-id |  false   |                   |                 Client ID of a GitHub App that creates the tags instead of GITHUB_TOKEN. Needs the TAG_APP_PRIVATE_KEY secret, stored in the caller's release and prerelease environments.                 |
 |      version      |  false   |                   |                      Release exactly this version, such as 5.0.0-rc.1, instead of a bump. A suffix makes it a pre-release, which may be cut from any branch. Ignored when tag is set.                      |
 
 <!-- AUTO-DOC-INPUT:END -->
