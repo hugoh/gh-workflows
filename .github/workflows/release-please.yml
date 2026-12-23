@@ -62,7 +62,7 @@ jobs:
       # Required checks demand an up-to-date branch, and nothing refreshes the
       # release PR when the default branch moves without a releasable commit.
       # The App token makes the update trigger the checks again.
-      - uses: hugoh/gh-workflows/automerge-keep-fresh@a685ca182ddd031c5e2855e0d4d0a806725a365f # v1.50.2
+      - uses: $/automerge-keep-fresh
         if: steps.release-pr.outputs.number != ''
         with:
           pull-request-number: ${{ steps.release-pr.outputs.number }}
