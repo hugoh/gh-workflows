@@ -19,6 +19,11 @@ that it works with [immutable
 releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases).
 If packaging or publishing fails, the draft stays: re-run the failed jobs.
 
+A run that fails after pushing the tag can simply be re-run: a version tag on
+the commit whose Release is missing or still a draft is picked up again, with
+GitHub's auto-generated notes if the Release wasn't created yet. Once a newer
+commit has been released instead, pass the old tag as `tag` to finish it.
+
 Check a download with:
 
 ```sh
