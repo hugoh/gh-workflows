@@ -17,3 +17,6 @@ runs:
         install: "false"
         files: ${{ inputs.files }}
         args: --profile ci --no-fail-fast
+      env:
+        # pinact's anonymous API limit is per runner IP, and often used up
+        PINACT_GITHUB_TOKEN: ${{ env.PINACT_GITHUB_TOKEN || github.token }}
