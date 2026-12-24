@@ -13,6 +13,12 @@ on: # yamllint disable-line rule:truthy
           `changed` or `none`
         type: string
         default: all
+      extra-profile:
+        description: >-
+          One hk profile to enable besides `ci`, for steps that only some runs
+          need. Leave empty for none.
+        type: string
+        default: ""
       pre-hk:
         description: Shell command to run after mise setup, before `hk check` (e.g. a build)
         type: string
@@ -64,6 +70,7 @@ jobs:
       - uses: $/hk-check
         with:
           files: ${{ inputs.files }}
+          extra-profile: ${{ inputs.extra-profile }}
         env:
           GITHUB_COM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PINACT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

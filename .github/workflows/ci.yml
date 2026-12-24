@@ -123,6 +123,34 @@ jobs:
           TAG: ${{ steps.bump.outputs.tag }}
         run: '[[ "$TAG" == v*.*.* ]]'
 
+  test-hk-check:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: $/setup
+      - name: Replace hk.pkl with steps that record which profiles ran
+        run: |
+          amends=$(head -n 1 hk.pkl)
+          cat > hk.pkl <<PKL
+          $amends
+          steps {
+              ["ci"] { profiles = List("ci"); check = "touch '$RUNNER_TEMP/ci'" }
+              ["extra"] { profiles = List("extra"); check = "touch '$RUNNER_TEMP/extra'" }
+          }
+          PKL
+      - uses: $/hk-check
+      - name: Check that only the ci profile ran
+        run: |
+          rm "$RUNNER_TEMP/ci"
+          [ ! -e "$RUNNER_TEMP/extra" ]
+      - uses: $/hk-check
+        with:
+          extra-profile: extra
+      - name: Check that both profiles ran
+        run: rm "$RUNNER_TEMP/ci" "$RUNNER_TEMP/extra"
+
   # Signed by this workflow, not by release.yml, so it can't pass for a release.
   # A fork's token can't sign.
   test-attest:
@@ -149,7 +177,7 @@ jobs:
 
   ci-gate:
     if: always()
-    needs: [hk, test-release, test-actions, test-attest]
+    needs: [hk, test-release, test-actions, test-hk-check, test-attest]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}

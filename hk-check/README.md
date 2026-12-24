@@ -25,6 +25,20 @@ branch:
 
 Which files each step then sees is still down to its own `glob` in `hk.pkl`.
 
+`extra-profile` enables one more hk profile besides `ci`, for steps that only
+some runs need. A dependency audit is one: a new advisory should not fail a
+change that touches no dependency. Give the step `profiles = List("audit")` in
+`hk.pkl`, and enable it when a `changes` job says so:
+
+```yaml
+- uses: hugoh/gh-workflows/hk-check@<pinned-sha>
+  with:
+    extra-profile: ${{ needs.changes.outputs.deps == 'true' && 'audit' || '' }}
+```
+
+It takes a single name: hk reads `a,b` as one unknown profile and silently skips
+the steps of both.
+
 ## Usage
 
 ```yaml
@@ -38,9 +52,10 @@ steps:
 
 <!-- AUTO-DOC-INPUT:START - Do not remove or modify this section -->
 
-| INPUT | REQUIRED | DEFAULT |                                                          DESCRIPTION                                                          |
-|-------|----------|---------|-------------------------------------------------------------------------------------------------------------------------------|
-| files |  false   | `"all"` | Which files to check, passed to jdx/hk-action's `files` input: `all`, `changed` or `none`. See its README for what each does. |
+|     INPUT     | REQUIRED | DEFAULT |                                                          DESCRIPTION                                                          |
+|---------------|----------|---------|-------------------------------------------------------------------------------------------------------------------------------|
+| extra-profile |  false   |         |               One hk profile to enable besides `ci`, for steps that only some runs need. Leave empty for none.                |
+|     files     |  false   | `"all"` | Which files to check, passed to jdx/hk-action's `files` input: `all`, `changed` or `none`. See its README for what each does. |
 
 <!-- AUTO-DOC-INPUT:END -->
 
