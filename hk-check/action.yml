@@ -7,6 +7,12 @@ inputs:
       `changed` or `none`. See its README for what each does.
     required: false
     default: all
+  extra-profile:
+    description: >-
+      One hk profile to enable besides `ci`, for steps that only some runs
+      need. Leave empty for none.
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
@@ -16,7 +22,7 @@ runs:
       with:
         install: "false"
         files: ${{ inputs.files }}
-        args: --profile ci --no-fail-fast
+        args: --profile ci ${{ inputs.extra-profile && format('--profile {0}', inputs.extra-profile) }} --no-fail-fast
       env:
         # pinact's anonymous API limit is per runner IP, and often used up
         PINACT_GITHUB_TOKEN: ${{ env.PINACT_GITHUB_TOKEN || github.token }}

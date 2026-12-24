@@ -15,6 +15,9 @@ for only the files that differ from the base. Check every file on the default
 branch: `files: ${{ github.event_name == 'pull_request' && 'changed' || 'all' }}`.
 A step then runs only when its `glob` matches a selected file.
 
+`extra-profile` is passed to [`hk-check`](../../hk-check/) too: one hk profile to
+enable besides `ci`, for steps that only some runs need.
+
 ## Usage
 
 ```yaml
@@ -31,14 +34,15 @@ jobs:
 
 <!-- AUTO-DOC-INPUT:START - Do not remove or modify this section -->
 
-|        INPUT        | REQUIRED | DEFAULT |                                        DESCRIPTION                                        |
-|---------------------|----------|---------|-------------------------------------------------------------------------------------------|
-|    apt-packages     |  false   |         |                 Space-separated apt packages the lint job needs (cached)                  |
-| extra-cache-key-cmd |  false   |         |      Shell command whose stdout determines an extra cache key. Leave empty to skip.       |
-|  extra-cache-paths  |  false   |         |                     Newline-separated paths to cache under that key.                      |
-|     fetch-depth     |  false   |  `"1"`  |          Commits to fetch (0 = full history, for cog/conventional-commit checks)          |
-|        files        |  false   | `"all"` | Which files to check, passed to jdx/hk-action's `files` input: `all`, `changed` or `none` |
-|       pre-hk        |  false   |         |          Shell command to run after mise setup, before `hk check` (e.g. a build)          |
+|        INPUT        | REQUIRED | DEFAULT |                                           DESCRIPTION                                            |
+|---------------------|----------|---------|--------------------------------------------------------------------------------------------------|
+|    apt-packages     |  false   |         |                     Space-separated apt packages the lint job needs (cached)                     |
+| extra-cache-key-cmd |  false   |         |          Shell command whose stdout determines an extra cache key. Leave empty to skip.          |
+|  extra-cache-paths  |  false   |         |                         Newline-separated paths to cache under that key.                         |
+|    extra-profile    |  false   |         | One hk profile to enable besides `ci`, for steps that only some runs need. Leave empty for none. |
+|     fetch-depth     |  false   |  `"1"`  |             Commits to fetch (0 = full history, for cog/conventional-commit checks)              |
+|        files        |  false   | `"all"` |    Which files to check, passed to jdx/hk-action's `files` input: `all`, `changed` or `none`     |
+|       pre-hk        |  false   |         |             Shell command to run after mise setup, before `hk check` (e.g. a build)              |
 
 <!-- AUTO-DOC-INPUT:END -->
 
