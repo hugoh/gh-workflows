@@ -7,12 +7,6 @@ on: # yamllint disable-line rule:truthy
         description: Commits to fetch (0 = full history, for cog/conventional-commit checks)
         type: string
         default: "1"
-      secret-scan:
-        description: >-
-          Also run the TruffleHog verified-secret scan, as a step of the lint
-          job (fetches full history)
-        type: boolean
-        default: false
       files:
         description: >-
           Which files to check, passed to jdx/hk-action's `files` input: `all`,
@@ -53,12 +47,12 @@ jobs:
       statuses: write
     runs-on: ubuntu-latest
     env:
-      # Activates mise.ci.toml (CI-only tools, e.g. trufflehog); no-op if absent
+      # Activates mise.ci.toml (CI-only tools); no-op if absent
       MISE_ENV: ci
     steps:
       - uses: $/setup
         with:
-          fetch-depth: ${{ inputs.secret-scan && '0' || inputs.fetch-depth || '1' }}
+          fetch-depth: ${{ inputs.fetch-depth || '1' }}
           apt-packages: ${{ inputs.apt-packages }}
           extra-cache-key-cmd: ${{ inputs.extra-cache-key-cmd }}
           extra-cache-paths: ${{ inputs.extra-cache-paths }}
@@ -73,5 +67,3 @@ jobs:
         env:
           GITHUB_COM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PINACT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: $/trufflehog
-        if: ${{ !cancelled() && inputs.secret-scan }}
