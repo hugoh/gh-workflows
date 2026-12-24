@@ -18,7 +18,6 @@ from `action.yml` by `mise run gen`).
 |---|---|
 | [`setup`](setup/) | checkout + mise |
 | [`hk-check`](hk-check/) | runs `hk check`: every file, or a pull request's changed files |
-| [`trufflehog`](trufflehog/) | TruffleHog verified-secret scan, pinned in one place |
 | [`tool-bumps`](tool-bumps/) | JSON map of which `mise.toml` tools changed since a base ref, for gating jobs |
 | [`mise-latest-versions`](mise-latest-versions/) | JSON array of the newest N version series of a mise tool, for a test matrix |
 | [`trim-releases`](trim-releases/) | delete old GitHub releases on a retention policy |
@@ -47,18 +46,16 @@ Action from a repository root):
 | [`.github/workflows/pages-deploy.yml`](docs/workflows/pages-deploy.md) | `workflow_call` GitHub Pages deploy of that build, to run after the gate |
 | [`.github/workflows/release.yml`](docs/workflows/release.md) | `workflow_call` tag + GitHub Release via `hugoh/cog-bump` |
 | [`.github/workflows/release-please.yml`](docs/workflows/release-please.md) | `workflow_call` release-please release PR with App token and squash auto-merge |
-| [`.github/workflows/secret-scan.yml`](docs/workflows/secret-scan.md) | `workflow_call` TruffleHog OSS verified-secret scan |
 | [`.github/workflows/semantic-pr.yml`](docs/workflows/semantic-pr.md) | `workflow_call` Conventional-Commit PR-title lint via `amannn/action-semantic-pull-request` |
 
 This repo runs its own workflows through [`ci.yml`](.github/workflows/ci.yml):
-`hk`, `secret-scan` and the `test-*` jobs feed a `ci-gate` job that `release`
+`hk` and the `test-*` jobs feed a `ci-gate` job that `release`
 waits on. The `test-*` jobs run the actions a lint pass doesn't reach (a dry run
 of `release.yml`, among others), because Renovate's updates merge themselves once
 CI is green. My own changes release when they merge; Renovate's updates
 (`fix(deps)`, cog-bump's included) wait for the next release or for Saturday's
 scheduled run, except security fixes. The
-reusable workflows above have no `push`/`pull_request` triggers of their own;
-`secret-scan.yml` keeps its weekly `schedule` and `workflow_dispatch`.
+reusable workflows above have no `push`/`pull_request` triggers of their own.
 
 ## Usage
 

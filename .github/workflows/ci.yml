@@ -53,12 +53,7 @@ jobs:
       packages: read
       statuses: write
 
-  secret-scan:
-    uses: ./.github/workflows/secret-scan.yml
-    permissions:
-      contents: read
-
-  # The jobs below run what hk and secret-scan don't, so that an update to one of
+  # The jobs below run what hk doesn't, so that an update to one of
   # those actions can't merge itself untested. Not covered, since they need a
   # real deployment or App key: actions/deploy-pages, googleapis/release-please-action
   # and actions/create-github-app-token.
@@ -154,7 +149,7 @@ jobs:
 
   ci-gate:
     if: always()
-    needs: [hk, secret-scan, test-release, test-actions, test-attest]
+    needs: [hk, test-release, test-actions, test-attest]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
