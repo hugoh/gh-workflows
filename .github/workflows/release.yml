@@ -130,7 +130,7 @@ jobs:
 
       - id: bump
         if: inputs.tag == '' && inputs.version == ''
-        uses: hugoh/cog-bump@ac9398df66bbccdc1aaad0d4fe8dfe4e35ee768e # v0.5.0
+        uses: hugoh/cog-bump@073bf1dcee7951582a5371d357a46c6766ec526c # v0.6.0
         with:
           bump: ${{ inputs.bump || 'auto' }}
           push: ${{ !inputs.dry-run }}

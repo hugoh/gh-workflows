@@ -8,6 +8,14 @@ existing `tag` to skip the bump and just create the Release. `bump`
 commits — use it to cut a release from history that `cog bump --auto` considers
 unreleasable (e.g. `ci:`/`chore:`-only).
 
+`cog bump --auto` never goes from `0.x` to `1.0.0`. To release a major version
+once, without changing the caller, put this on a line of its own in a commit
+message, and keep it in the message of a squash merge:
+
+```text
+Release-Bump: major
+```
+
 `package-command` runs after the release is cut with `$TAG` (e.g. `v1.2.3`) and
 `$VERSION` (without the leading `v`) exported and the repo's mise tools on
 `PATH`; the files it produces (`package-artifacts` glob) get a build provenance
