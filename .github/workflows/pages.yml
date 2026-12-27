@@ -18,57 +18,17 @@ permissions: {}
 
 jobs:
   build:
-    timeout-minutes: 15
-    runs-on: ubuntu-latest
+    uses: $/.github/workflows/pages-build.yml
     permissions:
       contents: read
-    env:
-      MISE_ENV: ci
-    steps:
-      - uses: $/setup
-        with:
-          ref: ${{ inputs.ref }}
-      - name: Build site
-        run: mise run pages-build
-      - name: Check and summarize the site
-        env:
-          SITE: ${{ inputs.path }}
-          NOTE: ${{ github.event_name == 'pull_request' && ', not uploaded on a pull request' || '' }}
-        run: |
-          set -euo pipefail
-          if [ ! -f "$SITE/index.html" ]; then
-            echo "::error title=pages::no index.html in '$SITE': check the path input and the pages-build task"
-            exit 1
-          fi
-          files=$(find -L "$SITE" -type f | wc -l | tr -d ' ')
-          size=$(du -shL "$SITE" | cut -f1)
-          echo "## ✅ pages: site built ($files files, $size)$NOTE" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: ${{ inputs.path }}
+    with:
+      path: ${{ inputs.path }}
+      ref: ${{ inputs.ref }}
 
   deploy:
     needs: build
     if: github.event_name != 'pull_request'
-    timeout-minutes: 10
-    runs-on: ubuntu-latest
-    # Scoped to the calling repo. One deploy at a time; let a running one finish.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
+    uses: $/.github/workflows/pages-deploy.yml
     permissions:
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      - name: Summarize the deployment
-        env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: |
-          echo "## ✅ pages: deployed to $PAGE_URL" | tee -a "$GITHUB_STEP_SUMMARY"

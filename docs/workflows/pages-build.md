@@ -37,9 +37,10 @@ jobs:
 
 <!-- AUTO-DOC-INPUT:START - Do not remove or modify this section -->
 
-| INPUT | REQUIRED | DEFAULT  |                     DESCRIPTION                     |
-|-------|----------|----------|-----------------------------------------------------|
-| path  |  false   | `"site"` | Directory `mise run pages-build` writes the site to |
+| INPUT | REQUIRED | DEFAULT  |                                    DESCRIPTION                                    |
+|-------|----------|----------|-----------------------------------------------------------------------------------|
+| path  |  false   | `"site"` |                Directory `mise run pages-build` writes the site to                |
+|  ref  |  false   |          | Branch, tag or SHA to build, e.g. a release tag (default = the triggering commit) |
 
 <!-- AUTO-DOC-INPUT:END -->
 

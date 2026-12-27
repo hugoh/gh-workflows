@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import trim_releases
@@ -13,12 +13,19 @@ from trim_releases import (
 NOW = datetime(2026, 6, 1, tzinfo=UTC)
 
 
-def release(tag, prerelease, days_ago):
-    created = datetime.fromtimestamp(NOW.timestamp() - days_ago * 86400, tz=UTC)
+def timestamp(days_ago):
+    return (NOW - timedelta(days=days_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def release(tag, prerelease, days_ago, commit_days_ago=None):
     return {
         "tagName": tag,
+        "isDraft": False,
         "isPrerelease": prerelease,
-        "createdAt": created.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "createdAt": timestamp(
+            days_ago if commit_days_ago is None else commit_days_ago
+        ),
+        "publishedAt": timestamp(days_ago),
     }
 
 
@@ -44,6 +51,21 @@ def test_deletes_even_the_three_newest_prereleases_when_all_past_the_cutoff():
     deleted = select_tags_to_delete(releases, NOW, 10, 3, 14)
 
     assert sorted(deleted) == ["pre-old-0", "pre-old-1", "pre-old-2"]
+
+
+def test_ages_a_prerelease_from_its_publication_not_its_commit():
+    releases = [release("rc-1", True, 0, commit_days_ago=20)]
+
+    assert select_tags_to_delete(releases, NOW, 10, 3, 14) == []
+
+
+def test_ages_a_draft_from_its_commit():
+    draft = release("rc-1", True, 1) | {
+        "isDraft": True,
+        "publishedAt": "0001-01-01T00:00:00Z",
+    }
+
+    assert select_tags_to_delete([draft], NOW, 10, 3, 14) == []
 
 
 def test_nothing_to_delete():

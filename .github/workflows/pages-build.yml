@@ -7,6 +7,12 @@ on: # yamllint disable-line rule:truthy
         description: Directory `mise run pages-build` writes the site to
         type: string
         default: site
+      ref:
+        description: >-
+          Branch, tag or SHA to build, e.g. a release tag (default = the
+          triggering commit)
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -20,6 +26,8 @@ jobs:
       MISE_ENV: ci
     steps:
       - uses: $/setup
+        with:
+          ref: ${{ inputs.ref }}
       - name: Build site
         run: mise run pages-build
       - name: Check and summarize the site

@@ -45,7 +45,6 @@ Action from a repository root):
 | [`.github/workflows/pages-build.yml`](docs/workflows/pages-build.md) | `workflow_call` GitHub Pages build via `mise run pages-build`, to run before a `ci-gate` |
 | [`.github/workflows/pages-deploy.yml`](docs/workflows/pages-deploy.md) | `workflow_call` GitHub Pages deploy of that build, to run after the gate |
 | [`.github/workflows/release.yml`](docs/workflows/release.md) | `workflow_call` tag + GitHub Release via `hugoh/cog-bump` |
-| [`.github/workflows/release-please.yml`](docs/workflows/release-please.md) | `workflow_call` release-please release PR with App token and squash auto-merge |
 | [`.github/workflows/semantic-pr.yml`](docs/workflows/semantic-pr.md) | `workflow_call` Conventional-Commit PR-title lint via `amannn/action-semantic-pull-request` |
 
 This repo runs its own workflows through [`ci.yml`](.github/workflows/ci.yml):
@@ -53,9 +52,10 @@ This repo runs its own workflows through [`ci.yml`](.github/workflows/ci.yml):
 waits on. The `test-*` jobs run the actions a lint pass doesn't reach (a dry run
 of `release.yml`, among others), because Renovate's updates merge themselves once
 CI is green. My own changes release when they merge; Renovate's updates
-(`fix(deps)`, cog-bump's included) wait for the next release or for Saturday's
+(`fix(deps)` and `chore(deps)`, cog-bump's included) wait for the next release or for Saturday's
 scheduled run, except security fixes. The
-reusable workflows above have no `push`/`pull_request` triggers of their own.
+reusable workflows above have no `push`/`pull_request` triggers of their own,
+except `semantic-pr.yml`, which also checks this repo's pull request titles.
 
 ## Usage
 

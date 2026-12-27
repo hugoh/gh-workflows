@@ -28,29 +28,9 @@ local linters = (common) {
         check = "mise run gen-check"
         fix = "mise run gen"
     }
-    ["tool-bumps-tests"] {
-        dir = "tool-bumps"
-        check = "uv run --no-project --python 3.12 --with coverage python -m coverage run -m unittest discover -p 'test_*.py' && uv run --no-project --python 3.12 --with coverage python -m coverage report"
-        profiles = List("ci")
-    }
-    ["mise-latest-versions-tests"] {
-        dir = "mise-latest-versions"
-        check = "uv run --no-project --python 3.12 --with pytest --with pytest-cov pytest -q --cov --cov-report=term-missing"
-        profiles = List("ci")
-    }
-    ["obsidian-release-tests"] {
-        dir = "obsidian-release"
-        check = "uv run --no-project --python 3.12 python -m unittest"
-        profiles = List("ci")
-    }
-    ["automerge-keep-fresh-tests"] {
-        dir = "scripts"
-        check = "uv run --no-project --python 3.12 --with pytest pytest -q"
-        profiles = List("ci")
-    }
-    ["trim-releases-tests"] {
-        dir = "trim-releases"
-        check = "uv run --no-project --python 3.12 --with pytest --with pytest-cov pytest -q --cov --cov-report=term-missing --cov-fail-under=100"
+    ["tests"] {
+        depends = List("uv-sync")
+        check = "mise run test"
         profiles = List("ci")
     }
 }
