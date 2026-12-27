@@ -79,6 +79,12 @@ jobs:
     outputs:
       tag: ${{ steps.release.outputs.tag }}
     steps:
+      - name: Require package-artifacts with package-command
+        if: inputs.package-command != '' && inputs.package-artifacts == ''
+        run: |
+          echo "::error title=release::package-command needs package-artifacts, the files to attach"
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -121,7 +127,7 @@ jobs:
                 echo "::error title=release::could not create $tag. If the branch changes .github/workflows, push the tag yourself, then run this again from $DEFAULT_BRANCH with it as the tag input"
                 exit 1
               }
-            elif [ "$existing" != "$(git rev-parse HEAD)" ] || gh release view "$tag" > /dev/null 2>&1; then
+            elif [ "$existing" != "$(git rev-parse HEAD)" ] || [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2> /dev/null)" = "false" ]; then
               echo "::error title=release::$tag already exists"
               exit 1
             fi
@@ -148,12 +154,16 @@ jobs:
           PACKAGE_COMMAND: ${{ inputs.package-command }}
         run: |
           set -euo pipefail
+          release_state() {
+            gh release view "$1" --json isDraft --jq 'if .isDraft then "draft" else "published" end' 2> /dev/null || echo missing
+          }
           # A re-run after a failure finds its tag already pushed: create the
-          # release if it is still missing.
-          resumed=false
-          if [ -z "$TAG" ] && [ -n "$EXISTING_TAG" ] && ! gh release view "$EXISTING_TAG" > /dev/null 2>&1; then
-            TAG="$EXISTING_TAG"
-            resumed=true
+          # release if it is still missing, or finish a draft that awaits files.
+          if [ -z "$TAG" ] && [ -n "$EXISTING_TAG" ]; then
+            case "$(release_state "$EXISTING_TAG")" in
+              missing) TAG="$EXISTING_TAG" ;;
+              draft) if [ -n "$PACKAGE_COMMAND" ]; then TAG="$EXISTING_TAG"; fi ;;
+            esac
           fi
           if [ -z "$TAG" ]; then
             echo "## ✅ release: nothing to release" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -165,28 +175,30 @@ jobs:
             exit 0
           fi
 
+          args=("$TAG" --verify-tag --title "$TAG")
           if [ -n "$INPUT_NOTES" ]; then
-            notes=(--notes "$INPUT_NOTES")
+            args+=(--notes "$INPUT_NOTES")
           elif [ -n "$COG_NOTES" ]; then
             printf '%s' "$COG_NOTES" > /tmp/release-notes.md
-            notes=(--notes-file /tmp/release-notes.md)
+            args+=(--notes-file /tmp/release-notes.md)
           else
-            notes=(--generate-notes)
+            args+=(--generate-notes)
           fi
           # A published release can be immutable, so one that gets files stays a
           # draft until the publish job has uploaded them.
-          draft=()
-          if [ -n "$PACKAGE_COMMAND" ]; then draft=(--draft); fi
-          prerelease=()
-          case "$TAG" in *-*) prerelease=(--prerelease) ;; esac
-          gh release create "$TAG" --verify-tag --title "$TAG" "${notes[@]}" "${draft[@]}" "${prerelease[@]}"
+          if [ -n "$PACKAGE_COMMAND" ]; then args+=(--draft); fi
+          case "$TAG" in *-*) args+=(--prerelease) ;; esac
+          if [ -z "$PACKAGE_COMMAND" ] || [ "$(release_state "$TAG")" != "draft" ]; then
+            gh release create "${args[@]}"
+          fi
           echo "## ✅ release: [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
 
-          if [ "$MAJOR_TAG" = "true" ] && [ ${#prerelease[@]} -eq 0 ]; then
+          if [ "$MAJOR_TAG" = "true" ] && [[ "$TAG" != *-* ]]; then
             major="${TAG%%.*}"
-            # Re-running an old commit must not move the major tag back.
-            newest="$(git tag --list "${major}.*" --sort=-version:refname | sed '/-/d' | sed -n 1p)"
-            if [ "$resumed" = "true" ] && [ "$TAG" != "$newest" ]; then exit 0; fi
+            # Releasing an old tag must not move the major tag back. A tag that
+            # this run made through the API is missing from the checkout.
+            newest="$({ git tag --list "${major}.*"; echo "$TAG"; } | sed '/-/d' | sort -V | tail -n 1)"
+            if [ "$TAG" != "$newest" ]; then exit 0; fi
             sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.sha')"
             gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${major}" \
               -f "sha=${sha}" -F force=true \

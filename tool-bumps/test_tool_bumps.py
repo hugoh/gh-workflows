@@ -126,6 +126,20 @@ class ToolBumpsTest(unittest.TestCase):
 
         self.assertEqual(run(self.repo, base, "custom.toml"), {"foo": True})
 
+    def test_rejects_a_manifest_missing_at_head(self):
+        write_manifest(self.repo, '[tools]\nuv = "1"\n')
+        base = commit(self.repo, "base")
+
+        with self.assertRaisesRegex(SystemExit, "no mise.tml at HEAD"):
+            run(self.repo, base, "mise.tml")
+
+    def test_rejects_an_unknown_base(self):
+        write_manifest(self.repo, '[tools]\nuv = "1"\n')
+        commit(self.repo, "base")
+
+        with self.assertRaisesRegex(SystemExit, "no commit deadbeef"):
+            run(self.repo, "deadbeef")
+
     def test_rejects_wrong_arg_count(self):
         with self.assertRaises(SystemExit):
             run(self.repo, "base", "manifest", "extra")

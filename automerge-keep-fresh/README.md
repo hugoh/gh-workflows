@@ -7,11 +7,20 @@ repository's default branch.
 
 ```yaml
 steps:
+  # Not github.token: its updates don't trigger the required checks.
+  - uses: actions/create-github-app-token@<pinned-sha>
+    id: app-token
+    with:
+      client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+      private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      permission-contents: write
+      permission-pull-requests: write
+      permission-workflows: write
   - uses: hugoh/gh-workflows/automerge-keep-fresh@<pinned-sha>
     with:
       pull-request-number: ${{ github.event.pull_request.number }}
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ steps.app-token.outputs.token }}
       GH_REPO: ${{ github.repository }}
 ```
 

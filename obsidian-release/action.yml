@@ -20,7 +20,7 @@ runs:
   steps:
     - id: bump
       if: inputs.version == ''
-      uses: hugoh/cog-bump@b182bdc3fbea780a0fbe835027fa59afb04893dd # v0.4.0
+      uses: hugoh/cog-bump@073bf1dcee7951582a5371d357a46c6766ec526c # v0.6.0
       with:
         config: ${{ github.action_path }}/cog.toml
         push: "false"

@@ -26,19 +26,11 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Compute apt-packages cache key
-      if: inputs.apt-packages != ''
-      id: apt-cache-key
-      shell: bash
-      env:
-        APT_PACKAGES: ${{ inputs.apt-packages }}
-      run: echo "version=${APT_PACKAGES// /-}" >> "$GITHUB_OUTPUT"
     - name: Install apt packages
       if: inputs.apt-packages != ''
       uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
       with:
         packages: ${{ inputs.apt-packages }}
-        version: ${{ steps.apt-cache-key.outputs.version }}
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false

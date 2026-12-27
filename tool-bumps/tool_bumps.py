@@ -8,12 +8,22 @@ import tomllib
 from pathlib import Path
 
 
-def load_tools(ref: str, manifest: str) -> dict:
+def require_commit(ref: str) -> None:
+    proc = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        sys.exit(f"tool-bumps: no commit {ref}: check out with fetch-depth: 0")
+
+
+def load_tools(ref: str, manifest: str) -> dict | None:
     proc = subprocess.run(
         ["git", "show", f"{ref}:{manifest}"], capture_output=True, check=False
     )
     if proc.returncode != 0:
-        return {}
+        return None
     return tomllib.loads(proc.stdout.decode()).get("tools", {})
 
 
@@ -34,8 +44,11 @@ def main() -> None:
         sys.exit("usage: tool_bumps.py <base-ref> [manifest]")
     base_ref = sys.argv[1]
     manifest = sys.argv[2] if len(sys.argv) == 3 else "mise.toml"
-    base_tools = load_tools(base_ref, manifest)
+    require_commit(base_ref)
+    base_tools = load_tools(base_ref, manifest) or {}
     head_tools = load_tools("HEAD", manifest)
+    if head_tools is None:
+        sys.exit(f"tool-bumps: no {manifest} at HEAD")
     changed = {
         key: base_tools.get(key) != head_tools.get(key)
         for key in set(base_tools) | set(head_tools)

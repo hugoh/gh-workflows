@@ -49,30 +49,5 @@ after=$(shasum -a 256 $files | shasum -a 256)
 """
 
 [tasks.test]
-description = "Run the action helper test suites"
-depends = ["test:*"]
-
-[tasks."test:tool-bumps"]
-description = "Run the tool-bumps test suite"
-dir = "tool-bumps"
-run = "uv run --no-project --python 3.12 python -m unittest discover -p 'test_*.py'"
-
-[tasks."test:mise-latest-versions"]
-description = "Run the mise-latest-versions test suite"
-dir = "mise-latest-versions"
-run = "uv run --no-project --python 3.12 --with pytest pytest -q"
-
-[tasks."test:obsidian-release"]
-description = "Run the obsidian-release test suite"
-dir = "obsidian-release"
-run = "uv run --no-project --python 3.12 python -m unittest"
-
-[tasks."test:automerge-keep-fresh"]
-description = "Run the automerge-keep-fresh test suite"
-dir = "scripts"
-run = "uv run --no-project --python 3.12 --with pytest pytest -q"
-
-[tasks."test:trim-releases"]
-description = "Run the trim-releases test suite"
-dir = "trim-releases"
-run = "uv run --no-project --python 3.12 --with pytest pytest -q"
+description = "Run the tests of the action helpers and workflows"
+run = "uv run pytest -q --cov"

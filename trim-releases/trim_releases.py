@@ -12,6 +12,11 @@ import sys
 from datetime import UTC, datetime, timedelta
 
 
+def released_at(release: dict) -> str:
+    # createdAt is the date of the tagged commit, but a draft has nothing else.
+    return release["createdAt" if release["isDraft"] else "publishedAt"]
+
+
 def select_tags_to_delete(
     releases: list[dict],
     now: datetime,
@@ -25,19 +30,19 @@ def select_tags_to_delete(
 
     full = sorted(
         (r for r in releases if not r["isPrerelease"]),
-        key=lambda r: r["createdAt"],
+        key=released_at,
         reverse=True,
     )
     pre = sorted(
         (r for r in releases if r["isPrerelease"]),
-        key=lambda r: r["createdAt"],
+        key=released_at,
         reverse=True,
     )
 
     to_delete = (
         full[keep_full:]
         + pre[keep_prereleases:]
-        + [r for r in pre[:keep_prereleases] if r["createdAt"] < cutoff]
+        + [r for r in pre[:keep_prereleases] if released_at(r) < cutoff]
     )
     return [r["tagName"] for r in to_delete]
 
@@ -51,7 +56,7 @@ def fetch_releases() -> list[dict]:
             "--limit",
             "1000",
             "--json",
-            "tagName,isPrerelease,createdAt",
+            "tagName,isDraft,isPrerelease,createdAt,publishedAt",
         ],
         check=True,
         capture_output=True,
