@@ -3,8 +3,8 @@ description: Run hk check, through jdx/hk-action
 inputs:
   files:
     description: >-
-      Which files to check, passed to jdx/hk-action's `files` input: `all`,
-      `changed` or `none`. See its README for what each does.
+      Which files to check: `all`, `changed` (all of them if the lint tools or
+      their configuration changed) or `none`
     required: false
     default: all
   extra-profile:
@@ -16,12 +16,19 @@ inputs:
 runs:
   using: composite
   steps:
+    - id: scope
+      if: inputs.files == 'changed'
+      shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        GITHUB_TOKEN: ${{ github.token }}
+      run: python3 "$GITHUB_ACTION_PATH/check_scope.py" "$BASE"
     # hk is already on PATH, from mise.toml: install: false, and no version, so
     # the version stays pinned in one place
     - uses: jdx/hk-action@010c88ef0d95f8abe028a35e999333363df0ac00 # v0.1.0
       with:
         install: "false"
-        files: ${{ inputs.files }}
+        files: ${{ steps.scope.outputs.files || inputs.files }}
         args: --profile ci ${{ inputs.extra-profile && format('--profile {0}', inputs.extra-profile) }} --no-fail-fast
       env:
         # pinact's anonymous API limit is per runner IP, and often used up
