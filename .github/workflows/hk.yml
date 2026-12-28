@@ -9,8 +9,8 @@ on: # yamllint disable-line rule:truthy
         default: "1"
       files:
         description: >-
-          Which files to check, passed to jdx/hk-action's `files` input: `all`,
-          `changed` or `none`
+          Which files to check: `all`, `changed` (all of them if the lint tools
+          or their configuration changed) or `none`
         type: string
         default: all
       extra-profile:
