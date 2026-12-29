@@ -9,8 +9,8 @@ Reads newline-separated version strings on stdin (e.g. the output of
   level=patch  ->  ["0.43.0", "0.43.1", "0.44.0"]
 
 Lines that don't parse as `MAJOR[.MINOR[.PATCH]]` (optionally `v`-prefixed)
-to the requested depth are ignored; a prerelease like `0.43.0-rc.1` folds
-into its release series.
+to the requested depth are ignored, and so are prereleases like `0.43.0-rc.1`:
+their series may have no release yet.
 """
 
 import json
@@ -23,13 +23,14 @@ def latest_series(lines, level, count):
     width = LEVELS[level]
     seen = {}
     for raw in lines:
+        if "-" in raw:
+            continue
         parts = raw.strip().lstrip("v").split(".")
         nums = []
         for part in parts[:width]:
-            head = part.split("-", 1)[0]
-            if not head.isdigit():
+            if not part.isdigit():
                 break
-            nums.append(int(head))
+            nums.append(int(part))
         if len(nums) == width:
             seen[tuple(nums)] = None
     picked = sorted(seen)[-count:] if count > 0 else []

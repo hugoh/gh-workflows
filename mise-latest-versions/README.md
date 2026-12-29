@@ -7,6 +7,8 @@ Needs `mise` on `PATH` — run [`setup`](../setup/) first.
 - `level: minor` → `["0.42","0.43","0.44"]`
 - `level: major, count: 2` → `["1","2"]`
 
+Prereleases, such as `0.45.0-rc.1`, are ignored.
+
 `go-tools`' `go-tool-compat.yml` reusable workflow wraps this.
 
 ## Usage
