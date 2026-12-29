@@ -44,11 +44,14 @@ def fetch_env() -> dict[str, str]:
     if token := env.get("GITHUB_TOKEN"):
         server = env.get("GITHUB_SERVER_URL", "https://github.com")
         credentials = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-        env |= {
-            "GIT_CONFIG_COUNT": "1",
-            "GIT_CONFIG_KEY_0": f"http.{server}/.extraheader",
-            "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {credentials}",
-        }
+        count = int(env.get("GIT_CONFIG_COUNT") or 0)
+        # The empty value first drops any header actions/checkout persisted,
+        # which git would otherwise send too.
+        for value in ("", f"AUTHORIZATION: basic {credentials}"):
+            env[f"GIT_CONFIG_KEY_{count}"] = f"http.{server}/.extraheader"
+            env[f"GIT_CONFIG_VALUE_{count}"] = value
+            count += 1
+        env["GIT_CONFIG_COUNT"] = str(count)
     return env
 
 
