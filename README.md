@@ -69,7 +69,6 @@ jobs:
     permissions:
       contents: read
       packages: read
-      statuses: write
     steps:
       - uses: hugoh/gh-workflows/setup@<pinned-sha>
       - run: npm ci && npm run build   # optional

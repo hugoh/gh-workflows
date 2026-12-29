@@ -140,6 +140,23 @@ class ToolBumpsTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "no commit deadbeef"):
             run(self.repo, "deadbeef")
 
+    def test_marks_every_tool_changed_when_a_force_push_dropped_the_base(self):
+        write_manifest(self.repo, '[tools]\nuv = "1"\nhk = "2"\n')
+        commit(self.repo, "base")
+
+        self.assertEqual(run(self.repo, "deadbeef" * 5), {"uv": True, "hk": True})
+
+    def test_rejects_a_base_missing_from_a_shallow_checkout(self):
+        write_manifest(self.repo, '[tools]\nuv = "1"\n')
+        base = commit(self.repo, "base")
+        write_manifest(self.repo, '[tools]\nuv = "2"\n')
+        commit(self.repo, "bump")
+        clone = Path(self.repo) / "clone"
+        git(self.repo, "clone", "--depth=1", Path(self.repo).as_uri(), str(clone))
+
+        with self.assertRaisesRegex(SystemExit, "fetch-depth: 0"):
+            run(clone, base)
+
     def test_rejects_wrong_arg_count(self):
         with self.assertRaises(SystemExit):
             run(self.repo, "base", "manifest", "extra")

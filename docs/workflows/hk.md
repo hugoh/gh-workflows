@@ -28,7 +28,6 @@ jobs:
     permissions:
       contents: read
       packages: read
-      statuses: write
 ```
 
 ## Inputs

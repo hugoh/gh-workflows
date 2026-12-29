@@ -2,20 +2,27 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
 
-def require_commit(ref: str) -> None:
-    proc = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
-        capture_output=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        sys.exit(f"tool-bumps: no commit {ref}: check out with fetch-depth: 0")
+def rev_parse(*args: str) -> str:
+    return subprocess.run(
+        ["git", "rev-parse", *args], capture_output=True, check=False, text=True
+    ).stdout.strip()
+
+
+def has_commit(ref: str) -> bool:
+    if rev_parse("--verify", "--quiet", f"{ref}^{{commit}}"):
+        return True
+    # A force push drops the commit before it from the history.
+    full_history = rev_parse("--is-shallow-repository") == "false"
+    if full_history and re.fullmatch(r"[0-9a-f]{40}", ref):
+        return False
+    sys.exit(f"tool-bumps: no commit {ref}: check out with fetch-depth: 0")
 
 
 def load_tools(ref: str, manifest: str) -> dict | None:
@@ -44,8 +51,9 @@ def main() -> None:
         sys.exit("usage: tool_bumps.py <base-ref> [manifest]")
     base_ref = sys.argv[1]
     manifest = sys.argv[2] if len(sys.argv) == 3 else "mise.toml"
-    require_commit(base_ref)
-    base_tools = load_tools(base_ref, manifest) or {}
+    base_tools = (
+        load_tools(base_ref, manifest) if has_commit(base_ref) else None
+    ) or {}
     head_tools = load_tools("HEAD", manifest)
     if head_tools is None:
         sys.exit(f"tool-bumps: no {manifest} at HEAD")

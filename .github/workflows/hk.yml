@@ -50,7 +50,6 @@ jobs:
     permissions:
       contents: read
       packages: read
-      statuses: write
     runs-on: ubuntu-latest
     env:
       # Activates mise.ci.toml (CI-only tools); no-op if absent

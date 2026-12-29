@@ -6,7 +6,8 @@ specific tool's version bump. Requires the repo checked out with full history
 (`fetch-depth: 0`).
 
 When `base-ref` is empty it is derived from the event: the PR base sha, the
-push `before` sha, or `HEAD~1`.
+push `before` sha, or `HEAD~1`. After a force push, that commit can be gone from
+the history: every tool then counts as changed.
 
 ## Usage
 

@@ -175,6 +175,22 @@ jobs:
             exit 0
           fi
 
+          # Before the release is created: a re-run only repeats this step while
+          # the release is missing.
+          if [ "$MAJOR_TAG" = "true" ] && [[ "$TAG" != *-* ]]; then
+            major="${TAG%%.*}"
+            # Releasing an old tag must not move the major tag back. A tag that
+            # this run made through the API is missing from the checkout.
+            newest="$({ git tag --list "${major}.*"; echo "$TAG"; } | sed '/-/d' | sort -V | tail -n 1)"
+            if [ "$TAG" = "$newest" ]; then
+              sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.sha')"
+              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${major}" \
+                -f "sha=${sha}" -F force=true \
+              || gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+                -f "ref=refs/tags/${major}" -f "sha=${sha}"
+            fi
+          fi
+
           args=("$TAG" --verify-tag --title "$TAG")
           if [ -n "$INPUT_NOTES" ]; then
             args+=(--notes "$INPUT_NOTES")
@@ -192,19 +208,6 @@ jobs:
             gh release create "${args[@]}"
           fi
           echo "## ✅ release: [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
-
-          if [ "$MAJOR_TAG" = "true" ] && [[ "$TAG" != *-* ]]; then
-            major="${TAG%%.*}"
-            # Releasing an old tag must not move the major tag back. A tag that
-            # this run made through the API is missing from the checkout.
-            newest="$({ git tag --list "${major}.*"; echo "$TAG"; } | sed '/-/d' | sort -V | tail -n 1)"
-            if [ "$TAG" != "$newest" ]; then exit 0; fi
-            sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.sha')"
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${major}" \
-              -f "sha=${sha}" -F force=true \
-            || gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
-              -f "ref=refs/tags/${major}" -f "sha=${sha}"
-          fi
 
   # Runs the caller's code, so it gets neither write access nor a signing token.
   build:

@@ -72,6 +72,34 @@ class PushTest(InDir):
         self.assertIn("chore(release): 0.10.0 [skip ci]", commit)
 
 
+class FirstReleaseTest(InDir):
+    def test_tags_a_version_that_the_files_already_have(self):
+        def git(*args):
+            return subprocess.run(
+                ["git", *args], check=True, capture_output=True, text=True
+            ).stdout.strip()
+
+        env = {
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_AUTHOR_NAME": "t",
+            "GIT_AUTHOR_EMAIL": "t@example.com",
+            "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@example.com",
+        }
+        with mock.patch.dict(os.environ, env):
+            git("init", "-q", "--bare", "remote/o/r")
+            git("init", "-q")
+            git("add", "manifest.json", "package.json")
+            git("commit", "-q", "-m", "feat: first")
+            release.apply("0.9.0")
+            release.push(
+                "0.9.0", "tok", Path("remote").resolve().as_uri(), "o/r", "main"
+            )
+            refs = git("-C", "remote/o/r", "for-each-ref", "--format=%(refname)")
+
+        self.assertEqual(refs.splitlines(), ["refs/heads/main", "refs/tags/0.9.0"])
+
+
 class GitServer(http.server.BaseHTTPRequestHandler):
     """Records the Authorization headers git sends, then refuses the push."""
 
