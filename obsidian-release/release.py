@@ -5,9 +5,11 @@ commit, tag and push it.
 
 from __future__ import annotations
 
+import base64
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 _VERSION = re.compile(r"\d+\.\d+\.\d+")
@@ -15,8 +17,32 @@ _FILES = ("manifest.json", "package.json")
 _BOT = "obsidian-release[bot]"
 
 
-def run(*cmd: str) -> str:
-    return subprocess.run(cmd, check=True, text=True, stdout=subprocess.PIPE).stdout
+class PushError(Exception):
+    pass
+
+
+def run(*cmd: str, env: dict[str, str] | None = None) -> str:
+    return subprocess.run(
+        cmd, check=True, text=True, stdout=subprocess.PIPE, env=env
+    ).stdout
+
+
+def push_env(token: str, server: str) -> dict[str, str]:
+    """Git config, as environment, that authenticates one command with `token`.
+
+    This keeps the token out of the process arguments and error messages. The
+    empty value first drops any header actions/checkout persisted, which git
+    would otherwise send too.
+    """
+    credentials = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+    env = dict(os.environ)
+    count = int(env.get("GIT_CONFIG_COUNT") or 0)
+    for value in ("", f"AUTHORIZATION: basic {credentials}"):
+        env[f"GIT_CONFIG_KEY_{count}"] = f"http.{server}/.extraheader"
+        env[f"GIT_CONFIG_VALUE_{count}"] = value
+        count += 1
+    env["GIT_CONFIG_COUNT"] = str(count)
+    return env
 
 
 def apply(version: str) -> None:
@@ -35,7 +61,7 @@ def apply(version: str) -> None:
         path.write_text(text, encoding="utf-8")
 
 
-def push(version: str, token: str, repository: str, branch: str) -> None:
+def push(version: str, token: str, server: str, repository: str, branch: str) -> None:
     run("git", "add", *_FILES)
     run(
         "git",
@@ -49,14 +75,18 @@ def push(version: str, token: str, repository: str, branch: str) -> None:
     )
     run("git", "tag", version)
     # Atomic: if the branch moved, no tag is left behind and the next run releases.
-    run(
-        "git",
-        "push",
-        "--atomic",
-        f"https://x-access-token:{token}@github.com/{repository}",
-        f"HEAD:refs/heads/{branch}",
-        f"refs/tags/{version}",
-    )
+    try:
+        run(
+            "git",
+            "push",
+            "--atomic",
+            f"{server}/{repository}",
+            f"HEAD:refs/heads/{branch}",
+            f"refs/tags/{version}",
+            env=push_env(token, server),
+        )
+    except subprocess.CalledProcessError as error:
+        raise PushError(f"pushing {version} to {branch} failed (see above)") from error
 
 
 def summarize(version: str) -> None:
@@ -76,7 +106,17 @@ def main() -> None:
     version = env["VERSION"]
     apply(version)
     if token := env.get("PUSH_TOKEN"):
-        push(version, token, env["GITHUB_REPOSITORY"], env["GITHUB_REF_NAME"])
+        try:
+            push(
+                version,
+                token,
+                env["GITHUB_SERVER_URL"],
+                env["GITHUB_REPOSITORY"],
+                env["GITHUB_REF_NAME"],
+            )
+        except PushError as error:
+            print(f"::error title=obsidian-release::{error}")
+            sys.exit(1)
         summarize(version)
 
 
