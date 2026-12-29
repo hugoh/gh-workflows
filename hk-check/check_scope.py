@@ -4,7 +4,6 @@ A change to the lint tools or their configuration can break files it didn't
 touch. When in doubt (no base commit, mise fails), the answer is `all`.
 """
 
-import base64
 import json
 import os
 import re
@@ -12,6 +11,9 @@ import subprocess
 import sys
 from collections.abc import Iterable
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "scripts"))
+from git_auth import token_env
 
 ALWAYS_ALL = re.compile(
     r"(\.config/)?hk\.pkl"
@@ -40,19 +42,10 @@ def run(*cmd: str, env: dict[str, str] | None = None) -> str:
 
 
 def fetch_env() -> dict[str, str]:
-    env = dict(os.environ)
-    if token := env.get("GITHUB_TOKEN"):
-        server = env.get("GITHUB_SERVER_URL", "https://github.com")
-        credentials = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-        count = int(env.get("GIT_CONFIG_COUNT") or 0)
-        # The empty value first drops any header actions/checkout persisted,
-        # which git would otherwise send too.
-        for value in ("", f"AUTHORIZATION: basic {credentials}"):
-            env[f"GIT_CONFIG_KEY_{count}"] = f"http.{server}/.extraheader"
-            env[f"GIT_CONFIG_VALUE_{count}"] = value
-            count += 1
-        env["GIT_CONFIG_COUNT"] = str(count)
-    return env
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        return dict(os.environ)
+    return token_env(token, os.environ.get("GITHUB_SERVER_URL", "https://github.com"))
 
 
 def ensure_commit(ref: str) -> None:
