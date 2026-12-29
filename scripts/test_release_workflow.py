@@ -14,6 +14,7 @@ case "$1 $2" in
   "release view")
     [ "$RELEASE_STATE" != missing ] || exit 1
     echo "$RELEASE_STATE" ;;
+  "api -X") [ -z "$API_FAILS" ] || exit 1 ;;
   "api repos/"*) echo sha ;;
 esac
 """
@@ -59,6 +60,7 @@ def create_release(tmp_path):
                 "COG_NOTES": "",
                 "MAJOR_TAG": "false",
                 "PACKAGE_COMMAND": "",
+                "API_FAILS": "",
                 **env,
             },
         )
@@ -111,3 +113,12 @@ def test_the_major_tag_only_moves_to_the_newest_release(create_release, tag, mov
 
     assert f"release create {tag}" in calls
     assert ("git/refs/tags/v1 " in calls) is moves
+
+
+def test_a_failed_major_tag_move_leaves_the_release_to_a_rerun(
+    create_release, tmp_path
+):
+    with pytest.raises(subprocess.CalledProcessError):
+        create_release(TAG="v1.0.0", MAJOR_TAG="true", API_FAILS="1")
+
+    assert "release create" not in (tmp_path / "calls").read_text()
