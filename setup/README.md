@@ -27,7 +27,6 @@ jobs:
     permissions:
       contents: read
       packages: read
-      statuses: write
     steps:
       - uses: hugoh/gh-workflows/setup@<pinned-sha>
       - uses: hugoh/gh-workflows/hk-check@<pinned-sha>
