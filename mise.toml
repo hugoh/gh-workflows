@@ -21,30 +21,30 @@ ty = "0.0.115"
 description = "Regenerate the per-action / per-workflow Inputs/Outputs tables"
 run = """
 set -e
-for d in setup hk-check tool-bumps mise-latest-versions trim-releases automerge-keep-fresh obsidian-release; do
-  auto-doc --filename "$d/action.yml" --output "$d/README.md" \\
+for action in */action.yml; do
+  d=$(dirname "$action")
+  auto-doc --filename "$action" --output "$d/README.md" \\
     --inputColumns Input --inputColumns Required --inputColumns Default --inputColumns Description \\
     --outputColumns Output --outputColumns Description --colMaxWords 100
 done
-for w in hk release semantic-pr pages pages-build pages-deploy; do
-  auto-doc --reusable --filename ".github/workflows/$w.yml" --output "docs/workflows/$w.md" \\
+for doc in docs/workflows/*.md; do
+  w=$(basename "$doc" .md)
+  auto-doc --reusable --filename ".github/workflows/$w.yml" --output "$doc" \\
     --reusableInputColumns Input --reusableInputColumns Required --reusableInputColumns Default --reusableInputColumns Description \\
     --reusableOutputColumns Output --reusableOutputColumns Description \\
     --reusableSecretColumns Secret --reusableSecretColumns Required --reusableSecretColumns Description \\
     --colMaxWords 100
 done
-rumdl check --fix setup/README.md hk-check/README.md tool-bumps/README.md \\
-mise-latest-versions/README.md trim-releases/README.md automerge-keep-fresh/README.md obsidian-release/README.md docs/workflows/*.md
+rumdl check --fix */README.md docs/workflows/*.md
 """
 
 [tasks.gen-check]
 description = "Verify the generated action/workflow docs are in sync"
 run = """
 set -e
-files="setup/README.md hk-check/README.md tool-bumps/README.md mise-latest-versions/README.md trim-releases/README.md automerge-keep-fresh/README.md obsidian-release/README.md docs/workflows/hk.md docs/workflows/release.md docs/workflows/semantic-pr.md docs/workflows/pages.md docs/workflows/pages-build.md docs/workflows/pages-deploy.md"
-before=$(shasum -a 256 $files | shasum -a 256)
+before=$(shasum -a 256 */README.md docs/workflows/*.md | shasum -a 256)
 mise run gen
-after=$(shasum -a 256 $files | shasum -a 256)
+after=$(shasum -a 256 */README.md docs/workflows/*.md | shasum -a 256)
 [ "$before" = "$after" ] || { echo 'generated docs are out of date — run: mise run gen'; exit 1; }
 """
 
