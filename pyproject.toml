@@ -16,8 +16,5 @@ fail_under = 90
 show_missing = true
 exclude_also = ["if __name__ == .__main__.:"]
 
-[tool.ruff]
-target-version = "py311"
-
 [tool.uv]
 package = false
