@@ -70,6 +70,8 @@ def push(version: str, token: str, server: str, repository: str, branch: str) ->
         "-c",
         f"user.email={_BOT}@users.noreply.github.com",
         "commit",
+        # A new plugin's files can already have the version of its first release.
+        "--allow-empty",
         "-m",
         f"chore(release): {version} [skip ci]",
     )
