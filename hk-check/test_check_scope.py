@@ -132,15 +132,43 @@ def test_failing_mise_checks_all(repo, monkeypatch, tmp_path):
 
 
 def test_token_is_sent_only_to_the_github_server(monkeypatch):
+    monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
     monkeypatch.setenv("GITHUB_TOKEN", "secret")
     monkeypatch.setenv("GITHUB_SERVER_URL", "https://github.example")
 
     env = check_scope.fetch_env()
 
-    assert env["GIT_CONFIG_KEY_0"] == "http.https://github.example/.extraheader"
-    assert env["GIT_CONFIG_VALUE_0"] == (
+    assert env["GIT_CONFIG_COUNT"] == "2"
+    assert env["GIT_CONFIG_KEY_1"] == "http.https://github.example/.extraheader"
+    assert env["GIT_CONFIG_VALUE_1"] == (
         "AUTHORIZATION: basic eC1hY2Nlc3MtdG9rZW46c2VjcmV0"
     )
+
+
+def test_token_replaces_a_persisted_header_and_keeps_other_config(repo, monkeypatch):
+    url = "https://github.example"
+    git(repo, "config", f"http.{url}/.extraheader", "AUTHORIZATION: basic old")
+    monkeypatch.setenv("GITHUB_TOKEN", "secret")
+    monkeypatch.setenv("GITHUB_SERVER_URL", url)
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "test.kept")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "yes")
+
+    env = check_scope.fetch_env()
+
+    def config(*args):
+        return check_scope.run("git", "config", *args, env=env).splitlines()
+
+    # git drops the values that come before an empty one.
+    assert config("--get-urlmatch", "http.extraheader", f"{url}/o/r") == [
+        "AUTHORIZATION: basic eC1hY2Nlc3MtdG9rZW46c2VjcmV0"
+    ]
+    assert config("--get-all", f"http.{url}/.extraheader") == [
+        "AUTHORIZATION: basic old",
+        "",
+        "AUTHORIZATION: basic eC1hY2Nlc3MtdG9rZW46c2VjcmV0",
+    ]
+    assert config("--get", "test.kept") == ["yes"]
 
 
 def test_rejects_wrong_arg_count(monkeypatch):
