@@ -28,7 +28,7 @@ runs:
   steps:
     - name: Install apt packages
       if: inputs.apt-packages != ''
-      uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
+      uses: awalsh128/cache-apt-pkgs-action@e2386ded6683564b40299d8b8e2ecd74275cd899 # v2.1.0
       with:
         packages: ${{ inputs.apt-packages }}
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,9 +50,9 @@ runs:
       with:
         path: ${{ inputs.extra-cache-paths }}
         key: ${{ runner.os }}-extra-${{ steps.extra-cache-key.outputs.hash }}
-    - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+    - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       with:
-        version: 2026.12.15
+        version: 2026.12.17
       env:
         # Widen mise's network timeouts so a slow mirror or cold cache
         # retries instead of aborting the job.
