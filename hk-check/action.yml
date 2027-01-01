@@ -25,7 +25,7 @@ runs:
       run: python3 "$GITHUB_ACTION_PATH/check_scope.py" "$BASE"
     # hk is already on PATH, from mise.toml: install: false, and no version, so
     # the version stays pinned in one place
-    - uses: jdx/hk-action@010c88ef0d95f8abe028a35e999333363df0ac00 # v0.1.0
+    - uses: jdx/hk-action@3d8a3bd5c16d494548df6271896e65bea2187d60 # v0.1.1
       with:
         install: "false"
         files: ${{ steps.scope.outputs.files || inputs.files }}
